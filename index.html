@@ -176,6 +176,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
     <div class="card"><div class="ct"><span data-ci="fog"></span> Point de rosée</div><div class="big" id="dew"></div><div class="sub" id="dewS"></div></div>
   </div>
   <div class="card" style="margin-top:14px"><div class="ct"><span data-ci="sunrise"></span> Soleil</div><div class="sun"><svg viewBox="0 0 300 90" id="sunSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="rise"></span><span id="dayLen" style="color:var(--mut)"></span><span id="set"></span></div></div>
+  <div class="card"><div class="ct"><span data-ci="moon"></span> Trajet de la lune</div><div class="sun"><svg viewBox="0 0 300 90" id="moonSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="mrise"></span><span id="mLen" style="color:var(--mut)"></span><span id="mset"></span></div></div>
   <div class="card"><div class="ct"><span data-ci="moon"></span> Lune</div><div style="display:flex;align-items:center;gap:16px"><div style="font-size:48px" id="moonI"></div><div><div style="font-weight:600" id="moonN"></div><div class="sub" id="moonS"></div></div></div></div>
   <div class="note">Données météo : <a href="https://api.met.no/doc/License" target="_blank" rel="noopener">MET Norway</a></div>
 </section>
@@ -424,6 +425,17 @@ function fullMoon(now,dir,lat,lon){
   if(dir>0?(pv<0&&v>=0):(v<0&&pv>=0)){let lo=Math.min(a,b),hi=Math.max(a,b);for(let i=0;i<20;i++){const m=(lo+hi)/2;(g(m)>=0)==(g(hi)>=0)?hi=m:lo=m}return(lo+hi)/2}
   a=b;pv=v}
  return null;
+}
+// lever / coucher de lune autour de maintenant : renvoie {rise,set} du passage en cours ou du prochain
+function moonArc(now,lat,lon){
+ const alt=t=>moonInfo(t,lat,lon).alt,ST=6e5;
+ const refine=(a,b)=>{let lo=a,hi=b;const up=alt(hi)>=0;for(let i=0;i<9;i++){const m=(lo+hi)/2;((alt(m)>=0)==up)?hi=m:lo=m}return hi};
+ let rise=null,set=null;
+ if(alt(now)>=0){let p=now;for(let k=1;k<=200;k++){const t=now-k*ST;if(alt(t)<0){rise=refine(t,p);break}p=t}
+  p=now;for(let k=1;k<=200;k++){const t=now+k*ST;if(alt(t)<0){set=refine(p,t);break}p=t}}
+ else{let p=now;for(let k=1;k<=300;k++){const t=now+k*ST;if(alt(t)>=0){rise=refine(p,t);break}p=t}
+  if(rise){p=rise;for(let k=1;k<=200;k++){const t=rise+k*ST;if(alt(t)<0){set=refine(p,t);break}p=t}}}
+ return rise&&set?{rise,set}:null;
 }
 // secours si l'API lever/coucher est indisponible
 function sunCalc(C){
@@ -1021,6 +1033,12 @@ const FX=(()=>{
   stop(){run=false;cv.style.display="none";cv2.style.display="none";cv3.style.display="none";cv4.style.display="none";cvB.style.display="none"},
   resize(){if(W||run){W=0;resize()}},
   astro(){return A},
+  moonCard(ph,ang,para,size){
+   if(!moonTx)moonTx=mkMoon();
+   const key=Math.round(ph*500)+"|"+Math.round(ang*50)+"|"+Math.round(para*50);
+   if(!this._mc||this._mk!==key){this._mk=key;this._mc=mkMoonSpr(moonTx,ph*PI2,ang,256)}
+   const d=Math.min(2,window.devicePixelRatio||1),n=Math.round(size*d),c=document.createElement("canvas");c.width=c.height=n;c.style.cssText="width:"+size+"px;height:"+size+"px;display:block";
+   const g=c.getContext("2d");g.imageSmoothingQuality="high";g.translate(n/2,n/2);g.rotate(para);g.drawImage(this._mc,-n/2,-n/2,n,n);return c},
   frameOnce(ts){if(!T0)T0=performance.now();resize();setup();frame(ts||performance.now())}
  };
 })();
@@ -1192,7 +1210,8 @@ function render(){
  // lune (calcul local)
  const mo=moonInfo(now,C.lat,C.lon),ph=mo.ph,fr=mo.frac,wax=ph<.5,mi=fr<.01?0:fr>.99?4:Math.abs(fr-.5)<.06?(wax?2:6):fr<.5?(wax?1:7):(wax?3:5);
  const MN=[["🌑","Nouvelle lune"],["🌒","Premier croissant"],["🌓","Premier quartier"],["🌔","Gibbeuse croissante"],["🌕","Pleine lune"],["🌖","Gibbeuse décroissante"],["🌗","Dernier quartier"],["🌘","Dernier croissant"]];
- $("moonI").textContent=MN[mi][0];$("moonI").style.transform=C.lat<0?"scaleX(-1)":"";$("moonN").textContent=MN[mi][1];const prevF=fullMoon(now,-1,C.lat,C.lon),nextF=fullMoon(now,1,C.lat,C.lon);
+ try{const mc=FX.moonCard(ph,mo.ang,mo.para,84);$("moonI").textContent="";$("moonI").appendChild(mc)}catch(e){$("moonI").textContent=MN[mi][0]}
+ $("moonI").style.transform=C.lat<0?"scaleX(-1)":"";$("moonN").textContent=MN[mi][1];const prevF=fullMoon(now,-1,C.lat,C.lon),nextF=fullMoon(now,1,C.lat,C.lon);
  const fmM=(t,C,n)=>{if(!t)return"";const dl=parts(t,C.tz),dn=parts(n,C.tz),dk=Math.round((Date.UTC(dl.y,dl.mo-1,dl.d)-Date.UTC(dn.y,dn.mo-1,dn.d))/864e5),
   lbl=dk==0?"aujourd'hui":dk==-1?"hier":dk==1?"demain":(dk<0?"il y a "+(-dk)+" j":"dans "+dk+" j"),dt=new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",timeZone:C.tz}).format(t);
   return (t<n?"Dernière pleine lune : ":"Prochaine pleine lune : ")+lbl+" ("+dt+", "+fmtTs(t,C)+")"};
@@ -1200,6 +1219,14 @@ function render(){
  for(let k=1;k<=144&&(!mrise||!mset);k++){const tt=now+k*6e5,a=moonInfo(tt,C.lat,C.lon).alt;if(pa<0&&a>=0&&!mrise)mrise=tt;if(pa>=0&&a<0&&!mset)mset=tt;pa=a}
  const mt=[mrise?"↑ Lever "+fmtTs(mrise,C):"",mset?"↓ Coucher "+fmtTs(mset,C):""].filter(Boolean).sort((a,b)=>(mrise&&mset&&mset<mrise)?(a[0]=="↓"?-1:1):0).join(" · ");
  $("moonS").innerHTML="Illumination "+Math.round(mo.frac*100)+"%<br>"+fmM(prevF,C,now)+"<br>"+fmM(nextF,C,now)+"<br>"+(mo.alt>0?"Visible dans le ciel ("+Math.round(mo.alt/MR)+"° au-dessus de l'horizon)":"Sous l'horizon")+(mt?" · "+mt:"");
+
+ // trajet de la lune (même graphique que le soleil)
+ {const ar=moonArc(now,C.lat,C.lon);
+  if(ar){const f=Math.max(0,Math.min(1,(now-ar.rise)/(ar.set-ar.rise))),x=20+f*260,y=80-Math.sin(f*Math.PI)*65,out=now<ar.rise||now>ar.set;
+   $("moonSvg").innerHTML=`<defs><linearGradient id="mg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8d6ff" stop-opacity=".32"/><stop offset="1" stop-color="#c8d6ff" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="80" x2="300" y2="80" stroke="currentColor" stroke-opacity=".25"/><path d="M20 80 Q150 -50 280 80" fill="url(#mg)" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="8" fill="#dfe7ff" opacity="${out?.35:1}" style="filter:drop-shadow(0 0 8px #aebfff)"/>`;
+   $("mrise").textContent="↑ "+fmtTs(ar.rise,C);$("mset").textContent="↓ "+fmtTs(ar.set,C);
+   const dl=Math.round((ar.set-ar.rise)/6e4);$("mLen").textContent=Math.floor(dl/60)+" h "+(dl%60)+" min de lune"}
+  else{$("moonSvg").innerHTML="";$("mrise").textContent="↑ —";$("mset").textContent="↓ —";$("mLen").textContent=""}}
  // 10 jours
  const mn=Math.min(...days.map(d=>d.lo)),mx=Math.max(...days.map(d=>d.hi)),sp=Math.max(1,mx-mn);
  const slotH=x=>`<div class="hr"><div>${HR(x.H)}</div><div class="i">${ico(x.c,x.n)}</div><div style="font-weight:600">${T(x.t)}°</div><div class="p">${x.pp!=null&&x.pp>=20?x.pp+"%":""}</div><div class="w">${W(x.w)}</div><div class="w">💧 ${x.mm>=.1?x.mm.toFixed(1)+" mm":"–"}</div></div>`;
