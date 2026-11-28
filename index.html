@@ -75,7 +75,8 @@ canvas{width:100%;display:block}
 #cmp{position:fixed;left:0;right:0;top:0;z-index:20;text-align:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 26px;pointer-events:none;opacity:0;visibility:hidden}
 #cmp::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--edge,#0b1a3a) 58%,transparent);z-index:-1}
 #cmp.nb::before{display:none}
-#cmp.nb::after{content:"";position:absolute;left:50%;top:env(safe-area-inset-top);width:min(92%,430px);height:78px;transform:translateX(-50%);z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--edge,#0b1a3a) 62%,transparent),color-mix(in srgb,var(--edge,#0b1a3a) 48%,transparent) 55%,transparent)}
+#cmp.nb{box-sizing:border-box;height:calc(env(safe-area-inset-top) + 125px);padding:env(safe-area-inset-top) 16px 0;display:flex;flex-direction:column;justify-content:center}
+#cmp.nb::after{content:"";position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 23px);width:min(92%,430px);height:78px;transform:translateX(-50%);z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--edge,#0b1a3a) 62%,transparent),color-mix(in srgb,var(--edge,#0b1a3a) 48%,transparent) 55%,transparent)}
 #cmp b{display:block;font-size:20px;font-weight:600;line-height:1.2}#cmp span{display:block;font-size:14px;font-weight:500;margin-top:2px;opacity:.92}
 #fx{position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
 .fxon .hero{padding:34px 0 64px}.fxon .hero .ico{display:none}.fxon .hero .t,.fxon .hero .c,.fxon .hero .hl,.fxon .top .loc,.fxon .top .date{text-shadow:0 0 2px rgba(0,0,0,.28),0 1px 12px rgba(0,0,0,.4),0 0 30px rgba(0,0,0,.28)}.fxon .hero .hl{color:var(--txt);opacity:.92}.fxon .top .date{color:var(--txt);opacity:.85}
@@ -512,7 +513,7 @@ function quick(E){
 const FX=(()=>{
  const cv=document.getElementById("fx"),ctx0=cv.getContext("2d"),cv3=document.createElement("canvas"),ctx3=cv3.getContext("2d"),cv4=document.createElement("canvas"),ctx4=cv4.getContext("2d"),cvB=document.createElement("canvas"),ctxB=cvB.getContext("2d"),cv2=document.createElement("canvas"),ctx2=cv2.getContext("2d");
  let ctx=ctx0,A=[],LATE=[];   // A : astres visibles [x,y,rayon] (soleil, lune), lus par l'interface pour écarter le texte
- cv3.style.cssText="position:absolute;left:0;top:0;width:100%;height:100vh;z-index:0;pointer-events:none;display:none;will-change:transform";const skyw=document.createElement("div");skyw.id="skyw";skyw.style.cssText="position:sticky;top:0;height:0;z-index:0;pointer-events:none";document.body.insertBefore(skyw,document.querySelector(".app"));skyw.appendChild(cv3);cv4.style.cssText=cv3.style.cssText;skyw.appendChild(cv4);cvB.style.cssText="position:fixed;left:0;top:0;width:100%;height:calc(env(safe-area-inset-top) + 150px);z-index:15;pointer-events:none;display:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)";document.body.appendChild(cvB);
+ cv3.style.cssText="position:absolute;left:0;top:0;width:100%;height:100vh;z-index:0;pointer-events:none;display:none;will-change:transform";const skyw=document.createElement("div");skyw.id="skyw";skyw.style.cssText="position:sticky;top:0;height:0;z-index:0;pointer-events:none";document.body.insertBefore(skyw,document.querySelector(".app"));skyw.appendChild(cv3);cv4.style.cssText=cv3.style.cssText;skyw.appendChild(cv4);cvB.style.cssText="position:fixed;left:0;top:0;width:100%;height:calc(env(safe-area-inset-top) + 125px);z-index:15;pointer-events:none;display:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)";document.body.appendChild(cvB);
  cv2.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;display:none";document.body.appendChild(cv2);
  let W=0,H=0,dpr=1,run=false,last=0,T0=0,q=1,ema=.016,emaT=0;
  const st={c:"clear",n:false,dk:0,cl:0,wind:5,dir:270,mm:0,fog:0,sunF:null,moon:null,ph:0,tw:false,light:false};
@@ -807,7 +808,7 @@ const FX=(()=>{
  }
  function rainI(){if(!WETC.includes(st.c))return 0;let I=Math.sqrt(Math.max(0,st.mm)/8);I=Math.min(1,Math.max(I,{rain:.1,shower:.18,storm:.55,sleet:.12}[st.c]));return st.c=="sleet"?I*.6:I}
  function snowI(){if(st.c=="snow")return Math.min(1,Math.max(Math.sqrt(Math.max(0,st.mm)/3),.12));return st.c=="sleet"?.4:0}
- function measureFloor(t){if(t-fmT<.1)return;fmT=t;let r=null;for(const e of document.querySelectorAll("#v-today .card")){const b=e.getBoundingClientRect();if(b.height>0&&b.width>0){r=b;break}}if(!r){floorY=1e9;return}const pt=r.top+(window.scrollY||0);if(pt>24&&pt<H){floorY=pt+1;fx0=r.left-6;fx1=r.right+6}else floorY=1e9}
+ function measureFloor(t){if(t-fmT<.1)return;fmT=t;let r=null;for(const e of document.querySelectorAll("#v-today .card")){const b=e.getBoundingClientRect();if(b.height>0&&b.width>0){r=b;break}}if(!r){floorY=1e9;return}const pt=r.top+(window.scrollY||0);if(pt>24&&pt<H){floorY=pt-11;fx0=r.left-6;fx1=r.right+6}else floorY=1e9}
  const dotS=(()=>{const c=off(32,32),g=c.getContext("2d"),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,"rgba(236,243,252,1)");gr.addColorStop(.45,"rgba(226,236,250,.75)");gr.addColorStop(1,"rgba(226,236,250,0)");g.fillStyle=gr;g.fillRect(0,0,32,32);return c})();
  let splAcc=0;
  function drawSplash(dt,I){
@@ -842,7 +843,7 @@ const FX=(()=>{
   const wx=eastX()*Math.min(st.wind,50)*2.2;
   for(const p of snow){
    p.y+=p.v*(.7+.5*I)*dt;p.x+=(wx*(.4+p.z)+Math.sin(t*.8*p.sw+p.ph)*18*(.3+p.z))*dt;
-   if(p.y>H+10){p.y=R(-30,-5);p.x=R(-30,W+30)}if(p.x<-40)p.x=W+30;if(p.x>W+40)p.x=-30;
+   if(p.y>(floorY<1e8?floorY:H+10)){p.y=R(-30,-5);p.x=R(-30,W+30)}if(p.x<-40)p.x=W+30;if(p.x>W+40)p.x=-30;
    const s=p.r*2*(p.z>.85?2.5:1.6)*(.75+.45*I);ctx.globalAlpha=(p.z>.85?.55:.35+.5*p.z);ctx.drawImage(flake,p.x-s/2,p.y-s/2,s,s);
   }
   ctx.globalAlpha=1;
@@ -978,11 +979,11 @@ const FX=(()=>{
  /* bande du haut : quand on descend, le soleil/la lune, les nuages et la pluie restent visibles dans une bande fixe sous le titre compact */
  let skyT=0;
  function drawBand(){
-  const sy=window.scrollY||0,as=A&&A[0],Tm=as?Math.max(0,Math.min(300,as[1]-(cvB.getBoundingClientRect().height||150)*.5)):140,tY=Tm,a=Math.max(0,Math.min(1,(sy-Tm+3)/9));
+  const sy=window.scrollY||0,as=A&&A[0],Tm=as?Math.max(0,Math.min(300,as[1]-(cvB.getBoundingClientRect().height||125)*.5)):140,tY=Tm,a=Math.max(0,Math.min(1,(sy-Tm+3)/9));
   if(Math.abs(Tm-skyT)>2){skyT=Tm;skyw.style.top=(-Tm)+"px"}
   if(a<=0){cvB.style.display="none";return}
   cvB.style.display="block";cvB.style.opacity=a;
-  const bh=cvB.getBoundingClientRect().height||150,pw=Math.round(W*dpr),ph=Math.round(bh*dpr);
+  const bh=cvB.getBoundingClientRect().height||125,pw=Math.round(W*dpr),ph=Math.round(bh*dpr);
   if(cvB.width!==pw||cvB.height!==ph){cvB.width=pw;cvB.height=ph}
   const x=ctxB;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,pw,ph);
   const sc=(typeof skyCur!=="undefined"&&skyCur)||[11,26,58,29,63,122],g=x.createLinearGradient(0,0,0,H*dpr);
