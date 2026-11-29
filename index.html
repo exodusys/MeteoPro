@@ -40,7 +40,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .icbtn{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;width:38px;height:38px;display:grid;place-items:center;cursor:pointer}
 .hero{text-align:center;padding:18px 0 22px}
 .hero .ico{font-size:84px;line-height:1;filter:drop-shadow(0 8px 24px rgba(0,0,0,.3))}
-.hero .t{font-size:96px;font-weight:200;letter-spacing:-4px;line-height:1;position:relative}.hero .t .dg{position:absolute;white-space:nowrap}
+.hero .t{font-size:96px;font-weight:200;letter-spacing:-4px;line-height:1;position:relative}.hero .t .nb{position:relative;display:inline-block}.hero .t .dg{position:absolute;left:100%;white-space:nowrap}.hero .t .mn{position:absolute;right:100%;white-space:nowrap}
 .hero .c{font-size:18px;font-weight:500;margin-top:4px}
 .hero .hl{color:var(--mut);font-size:14px;margin-top:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 6px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
@@ -1307,7 +1307,7 @@ function render(){
  if(document.body.classList.contains("nofade"))requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove("nofade")));
  setCityName(C);
  $("dateStr").textContent=DAYSL[wd(np)]+" "+np.d+" "+MONTHS[np.mo-1]+" · "+fmtHM(np.H,np.mi);
- $("hIco").innerHTML=ico(cur.c,cur.n);$("hT").innerHTML=T(cur.t)+'<span class="dg">°</span>';$("hC").textContent=cur.n&&cur.c=="clear"?"Ciel dégagé":COND[cur.c][0];
+ $("hIco").innerHTML=ico(cur.c,cur.n);{const tv_=String(T(cur.t)),ng=/^[-\u2212]/.test(tv_);$("hT").innerHTML='<span class="nb">'+(ng?'<span class="mn">'+tv_[0]+'</span>'+tv_.slice(1):tv_)+'<span class="dg">°</span></span>'}$("hC").textContent=cur.n&&cur.c=="clear"?"Ciel dégagé":COND[cur.c][0];
  $("hHL").textContent="Max "+T(days[0].hi)+"° · Min "+T(days[0].lo)+"°";
  // alerte (indicative, calculée à partir des prévisions)
  const bad=days.slice(0,3).find(d=>d.alert),ab=$("alertBox");
