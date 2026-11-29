@@ -6,8 +6,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Météo Pro</title>
 <script>document.documentElement.dataset.theme="dark"</script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 @property --bg1{syntax:"<color>";inherits:true;initial-value:#0b1a3a}
@@ -70,7 +68,6 @@ html[data-theme=light] .card{box-shadow:0 4px 18px rgba(11,26,58,.08),inset 0 1p
 .detail{display:none;grid-column:1/-1;font-size:12px;color:var(--mut);padding-top:8px;line-height:1.6}.day.open .detail{display:block}
 canvas{width:100%;display:block}
 .wi{width:1em;height:1em;vertical-align:-.14em;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
-.chip .wi{width:1.55em;height:1.55em;vertical-align:-.42em;margin:-5px 3px -5px 0}
 .ct svg.ci{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #cmp{position:fixed;left:0;right:0;top:0;z-index:20;text-align:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 26px;pointer-events:none;opacity:0;visibility:hidden}
 #cmp::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--edge,#0b1a3a) 58%,transparent);z-index:-1}
@@ -90,18 +87,10 @@ html.txb .fxon .hero .c,html.txb .fxon .hero .hl,html.txb .fxon .top .loc,html.t
 html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.txw .fxon .top .loc,html.txw .fxon .top .date,html.txw #cmp{color:#fff;opacity:1;--mut:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.35),0 0 14px rgba(0,0,0,.18)}
 .top .loc{position:relative;top:8px}
 .card,.icbtn{transition:background .9s,color .9s,box-shadow .9s,border-color .9s}
-.reg{position:absolute;left:10px;top:10px;z-index:500;background:rgba(10,18,40,.72);color:#fff;font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:10px;backdrop-filter:blur(8px);pointer-events:none}
-.chip.sel i{position:absolute;inset:-7px;border-radius:18px;border:2px solid #5ec8ff;animation:pulse 1.9s ease-out infinite;pointer-events:none}
-@keyframes pulse{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}
-.leaflet-container{cursor:default!important}
-.basemap{filter:grayscale(.55) brightness(.86) contrast(1.08)}
 .rv{filter:blur(.9px) saturate(1.6) contrast(1.15)}
-.reg2{position:absolute;right:10px;top:10px;z-index:500;background:rgba(10,18,40,.78);color:#fff;font:700 13px Inter,sans-serif;padding:6px 10px;border-radius:10px;backdrop-filter:blur(8px);pointer-events:none}
-.chip.sel{transform:translate(-50%,16px)}
 .beacon{position:relative;width:0;height:0}
 .beacon i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:2.5px solid #ff3b5c;opacity:0;animation:ping 2.6s ease-out infinite}
 .beacon i:nth-of-type(2){animation-delay:.85s}.beacon i:nth-of-type(3){animation-delay:1.7s}
-@keyframes ping{0%{transform:scale(.2);opacity:.9}100%{transform:scale(2.6);opacity:0}}
 .beacon .sweep{position:absolute;left:-140px;top:-140px;width:280px;height:280px;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,59,92,0) 0deg,rgba(255,59,92,0) 240deg,rgba(255,59,92,.26) 360deg);animation:sweep 5s linear infinite}
 @keyframes sweep{to{transform:rotate(360deg)}}
 .beacon b{position:absolute;left:-15px;top:-42px;width:30px;height:41px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));animation:bob 2s ease-in-out infinite}
@@ -114,13 +103,6 @@ html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.tx
 .seg{display:flex;background:var(--seg);border-radius:12px;padding:3px;margin-bottom:12px}
 .seg button{flex:1;background:none;border:0;color:var(--mut);padding:8px;border-radius:9px;font:600 12px Inter;cursor:pointer}
 .seg button.on{background:var(--segon);color:var(--txt)}
-.radar #map{position:absolute;inset:0;background:#ddd;font-family:Inter,system-ui,sans-serif}
-.mk{background:none!important;border:0!important}
-.chip{position:absolute;transform:translate(-50%,-50%);padding:3px 8px;border-radius:12px;font:700 12px Inter,sans-serif;white-space:nowrap;border:2px solid rgba(255,255,255,.75);box-shadow:0 2px 8px #0007;cursor:pointer}
-.chip.sel{border-color:#5ec8ff;box-shadow:0 0 0 3px rgba(94,200,255,.55)}
-.leaflet-control-attribution{font-size:9px!important;background:rgba(0,0,0,.45)!important;color:#ccd!important}.leaflet-control-attribution a{color:#9cf!important}
-.radar{position:relative;height:430px;border-radius:16px;overflow:hidden;background:#0d1b2e}
-.radar canvas{position:absolute;inset:0;width:100%;height:100%}
 .play{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:12px;color:var(--mut)}
 .play input{flex:1;accent-color:var(--acc)}
 .legend{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:10px}.legend span{flex:1}
@@ -192,15 +174,6 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
 </section>
 
 <!-- RADAR -->
-<section class="view" id="v-map">
-  <h1 style="font-size:28px;font-weight:700;margin-bottom:14px">Radar</h1>
-  <div class="seg" id="layerSeg"><button data-l="radar">Radar</button><button data-l="temp">Température</button><button data-l="wind">Vent</button><button data-l="cloud">Nuages</button></div>
-  <div class="radar"><div id="map"></div><div class="reg" id="regL"></div><div class="reg2" id="mapTime"></div></div>
-  <div class="play"><button class="icbtn" id="playBtn">▶</button><input type="range" id="tl" min="0" max="23" value="0"><span id="tlLbl">Maint.</span></div>
-  <div class="legend" id="legend"></div>
-  <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:4px" id="legLbl"></div>
-  <div class="note" id="radNote"></div>
-</section>
 
 <!-- VILLES -->
 <section class="view" id="v-cities">
@@ -233,7 +206,6 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
 <nav><div class="in">
   <button class="on" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Aujourd'hui</button>
   <button data-v="fc"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Prévisions</button>
-  <button data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Radar</button>
   <button data-v="cities"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>Villes</button>
   <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
 </div></nav>
@@ -283,7 +255,7 @@ const MET=PROXY||MET_DIRECT;
 const TTL=10*60*1000;
 const cache={};      // requêtes en cache (promesses)
 let RAW=null,D=null; // données brutes de la ville affichée / données calculées
-const QK={};         // prévisions compactes pour la liste des villes et le radar
+const QK={};         // prévisions pour la liste des villes
 
 async function getJSON(u){const r=await fetch(u,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 /* ----- client MET Norway : conditions d'utilisation -----
@@ -293,7 +265,7 @@ async function getJSON(u){const r=await fetch(u,{headers:{Accept:"application/js
    • coordonnées arrondies à 3 décimales (~110 m) : un léger déplacement GPS ne relance pas d'appel
    • aucune actualisation quand l'appli est en arrière-plan                                          */
 try{localStorage.removeItem("meteoMetCache")}catch(e){}
-const MC_KEY="meteoMetCache2",MC_MAX=10,mem=new Map(),infl=new Map(),parsedC=new WeakMap();let noIMS=false,mcT=0;
+const MC_KEY="meteoMetCache2",MC_MAX=40,mem=new Map(),infl=new Map(),parsedC=new WeakMap();let noIMS=false,mcT=0;
 try{const o=JSON.parse(localStorage.getItem(MC_KEY)||"{}");for(const u in o)if(u.startsWith(MET))mem.set(u,o[u])}catch(e){}
 function mcSave(){clearTimeout(mcT);mcT=setTimeout(()=>{
  const ents=[...mem.entries()].sort((a,b)=>b[1].at-a[1].at).slice(0,MC_MAX);
@@ -311,7 +283,7 @@ function nordic(lat,lon){
 function minTtl(u){
  if(u.indexOf("locationforecast")<0)return 60e3;
  const m=/[?&]lat=(-?[\d.]+)&lon=(-?[\d.]+)/.exec(u);
- return m&&nordic(+m[1],+m[2])?30*60e3:3*3600e3;
+ return 6*3600e3;   // 6 h pour toutes les villes (MET impose 3 h, 30 min en zone nordique : on garde plus long)
 }
 function expOf(r,now,u){
  const e=Date.parse(r.headers.get("expires")||"");
@@ -378,9 +350,11 @@ const metFetch=async(u,h)=>{
  const du=MET_DIRECT+u.slice(MET.length);metBump("fb");metCount(du);
  return fetch(du,{headers:h});   // repli : proxy indisponible → MET Norway en direct
 };
-function metGet(u){
+const FAIL=new Map();   // échec récent d'une URL : pas de nouvel essai avant 2 min (évite de marteler Cloudflare/MET en cas de panne)
+function metGet(u,bg){
  const now=Date.now(),c=mem.get(u);
- if(c&&c.exp>now){metHit(u);return Promise.resolve(c.j)}                 // encore valide : aucun appel réseau
+ if(c&&c.exp>now){metHit(u);return Promise.resolve(c.j)}   // encore valide : aucun appel réseau 
+ if(FAIL.has(u)&&FAIL.get(u)>now){if(c){metBump("stale");return Promise.resolve(c.j)}return Promise.reject(new Error("service indisponible, nouvel essai dans quelques minutes"))}                 // encore valide : aucun appel réseau
  if(infl.has(u)){MS.co=(MS.co||0)+1;metSave();metShow();return infl.get(u)}
  const p=(async()=>{
   const ims=!!(c&&c.lm&&!noIMS);let r;
@@ -390,14 +364,14 @@ function metGet(u){
    else{if(c){metBump("stale");return c.j}throw e}
   }
   const t=Date.now();
-  if(r.status===304&&c){metBump("c304");c.exp=expOf(r,t,u);c.at=t;mcSave();return c.j}
+  if(r.status===304&&c){metBump("c304");c.exp=expOf(r,t,u);c.bx=c.exp;c.at=t;FAIL.delete(u);mcSave();return c.j}
   if(!r.ok){metBump("err");if(c&&(r.status>=500||r.status===429)){metBump("stale");return c.j}throw new Error("HTTP "+r.status)}
-  const j=await r.json();mem.set(u,{j,exp:expOf(r,t,u),lm:r.headers.get("last-modified"),at:t});mcSave();return j;
- })().finally(()=>infl.delete(u));
+  const j=await r.json();const ex=expOf(r,t,u);mem.set(u,{j,exp:ex,bx:ex,lm:r.headers.get("last-modified"),at:t});FAIL.delete(u);mcSave();return j;
+ })().catch(e=>{FAIL.set(u,Date.now()+120e3);throw e}).finally(()=>infl.delete(u));
  infl.set(u,p);return p;
 }
 const parseC=j=>parsedC.get(j)||(parsedC.set(j,parse(j)),parsedC.get(j));
-const fcURL=(C,kind)=>MET+"locationforecast/2.0/"+kind+"?lat="+C.lat.toFixed(3)+"&lon="+C.lon.toFixed(3)+(C.alt!=null?"&altitude="+Math.round(C.alt):"");
+const fcURL=(C,kind)=>MET+"locationforecast/2.0/"+kind+"?lat="+C.lat.toFixed(2)+"&lon="+C.lon.toFixed(2)+(C.alt!=null?"&altitude="+Math.round(C.alt):"");
 
 function parse(j){
  return j.properties.timeseries.map(s=>{
@@ -411,7 +385,7 @@ function parse(j){
    tx:n6?.details?.air_temperature_max,tn:n6?.details?.air_temperature_min}
  });
 }
-const fetchFc=(ci,kind)=>metGet(fcURL(CITIES[ci],kind)).then(parseC);
+const fetchFc=(ci,kind,bg)=>metGet(fcURL(CITIES[ci],kind),bg).then(parseC);
 async function getSun(C){
  const d=parts(Date.now(),C.tz).key;
  const j=await metGet(MET+"sunrise/3.0/sun?lat="+C.lat.toFixed(3)+"&lon="+C.lon.toFixed(3)+"&date="+d+"&offset=%2B00:00");
@@ -463,7 +437,8 @@ function sunCalc(C){
 }
 function fetchFull(ci){
  const C=CITIES[ci];
- return Promise.all([metGet(fcURL(C,"complete")).then(parseC),getSun(C).catch(()=>null)]).then(([E,sun])=>({ci,C,E,sun:sun||sunCalc(C)}));
+ // une seule requête par ville : les prévisions « complete » contiennent tout ; lever/coucher du soleil calculés localement
+ return metGet(fcURL(C,"complete")).then(parseC).then(E=>({ci,C,E,sun:sunCalc(C)}));
 }
 
 /* ================= OUTILS ================= */
@@ -1293,191 +1268,10 @@ function drawChart(){
  g.beginPath();vals.forEach((v,i)=>{i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v))});g.strokeStyle=col[1];g.lineWidth=2.5;g.stroke();
 }
 
-// radar et cartes : vue verrouillée sur la région sélectionnée (aucun zoom ni déplacement)
-// fond OSM, radar RainViewer, champs régionaux calculés à partir d'une grille de prévisions MET Norway
-let LOC=null;
-const LAYERS=["radar","temp","wind","cloud"];
-if(!LAYERS.includes(S.layer))S.layer="radar";
-const ZOOM=7;
-let ft=999,playing=false,mapRaf=0,lastTs=0,holdUntil=0,lastRound=-1,MAP=null,MKS=null,RV=null,RVL=[],RVp=null,mapCity=null,G=null,Gp=null,gerr=false,cells=null,fcv=null,wcv=null,wparts=[],BL=null,rvOn=new Set(),csz="";
-const SC={temp:[[-10,[90,120,255]],[0,[94,200,255]],[15,[255,179,64]],[30,[255,69,58]]],wind:[[10,[160,240,192]],[30,[61,220,132]],[60,[255,214,10]],[90,[191,90,242]]],cloud:[[0,[255,255,255]],[40,[220,220,230]],[100,[120,120,140]]]};
-function scale(k,v){const st=SC[k];if(v<=st[0][0])return st[0][1];for(let i=1;i<st.length;i++)if(v<=st[i][0]){const a=st[i-1],b=st[i],f=(v-a[0])/(b[0]-a[0]);return a[1].map((x,j)=>Math.round(x+(b[1][j]-x)*f))}return st[st.length-1][1]}
-const LEG={radar:[["#9fd8ff","#4aa3ff","#1e56d6","#0b2a8f"],["Faible","Modérée","Forte","Intense"]],temp:[["#5a78ff","#5ec8ff","#ffb340","#ff453a"],["-10°","0°","15°","30°"]],wind:[["#a0f0c0","#3ddc84","#ffd60a","#bf5af2"],["10","30","60","90 km/h"]],cloud:[["#fff","#dcdce6","#b4b4c8","#78788c"],["Dégagé","Épars","Couvert","Dense"]]};
-const mapOn=()=>$("v-map").classList.contains("on")&&!document.hidden;
-
-function initMap(){
- if(MAP)return true;if(typeof L=="undefined")return false;
- MAP=L.map("map",{zoomControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,tap:false,zoomAnimation:false,inertia:false,minZoom:ZOOM,maxZoom:ZOOM});
- L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,className:"basemap",attribution:"© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"}).addTo(MAP);
- const pn=MAP.createPane("field");pn.style.zIndex=450;pn.style.pointerEvents="none";
- fcv=document.createElement("canvas");wcv=document.createElement("canvas");
- [fcv,wcv].forEach(c=>{c.style.cssText="position:absolute;left:0;top:0;pointer-events:none";pn.appendChild(c)});
- LOC=L.layerGroup().addTo(MAP);MKS=L.layerGroup().addTo(MAP);return true;
-}
-function syncSize(){
- MAP.invalidateSize();const sz=MAP.getSize(),k=sz.x+"x"+sz.y;
- if(k!==csz){csz=k;[fcv,wcv].forEach(c=>{c.width=sz.x;c.height=sz.y;c.style.width=sz.x+"px";c.style.height=sz.y+"px"});cells=null;wparts=[]}
-}
-function lockView(){
- const C=CITIES[S.city];mapCity=C;MAP.setView([C.lat,C.lon],ZOOM,{animate:false});csz="";syncSize();G=null;cells=null;wparts=[];
- const km=Math.round(MAP.getSize().x*156543.03*Math.cos(C.lat*Math.PI/180)/Math.pow(2,ZOOM)/1000/10)*10;
- $("regL").textContent="📍 "+C.n+" · zone ≈ "+km+" km";
- LOC.clearLayers();
- [100,200].forEach(r=>L.circle([C.lat,C.lon],{radius:r*1000,color:"#fff",weight:1.4,opacity:.7,dashArray:"4 7",fill:false,interactive:false}).addTo(LOC));
- const pin='<svg viewBox="0 0 24 32"><path d="M12 1C6.200 1 1.500 5.600 1.500 11.300 1.500 18.800 12 31 12 31s10.500-12.200 10.500-19.700C22.500 5.600 17.800 1 12 1z" fill="#ff3b5c" stroke="#fff" stroke-width="2"/><circle cx="12" cy="11.500" r="4" fill="#fff"/></svg>';
- L.marker([C.lat,C.lon],{icon:L.divIcon({className:"mk",iconSize:[0,0],html:`<div class="beacon"><div class="sweep"></div><i></i><i></i><i></i><b>${pin}</b><span>${esc(C.n)}</span></div>`}),interactive:false,zIndexOffset:2000}).addTo(LOC);
-}
-
-/* ----- grille régionale MET Norway ----- */
-const fetchPt=(lat,lon)=>metGet(MET+"locationforecast/2.0/compact?lat="+lat.toFixed(3)+"&lon="+lon.toFixed(3)).then(parseC);
-function loadGrid(){
- const C=CITIES[S.city];if(G&&G.C===C)return Promise.resolve(false);if(Gp&&Gp.C===C)return Gp.p;
- const dlat=1.2,dlon=dlat/Math.max(.35,Math.cos(C.lat*Math.PI/180)),lat0=C.lat-1.5*dlat,lon0=C.lon-1.5*dlon,pts=[];
- for(let r=0;r<4;r++)for(let c=0;c<4;c++)pts.push([lat0+r*dlat,lon0+c*dlon]);
- gerr=false;
- const p=Promise.all(pts.map(([a,b])=>fetchPt(a,b))).then(arr=>{
-  if(CITIES[S.city]!==C)return false;
-  const hrs=[];
-  for(let h=0;h<=24;h++){const o={t:new Float32Array(16),w:new Float32Array(16),cl:new Float32Array(16),u:new Float32Array(16),v:new Float32Array(16)};
-   arr.forEach((E,i)=>{const Ls=current(E),e=Ls[Math.min(h,Ls.length-1)],d=e.dir*Math.PI/180;o.t[i]=e.t;o.w[i]=e.w;o.cl[i]=e.cl;o.u[i]=-Math.sin(d)*e.w;o.v[i]=Math.cos(d)*e.w});hrs.push(o)}
-  G={C,lat0,lon0,dlat,dlon,hrs};cells=null;return true;
- }).catch(()=>{gerr=true;return false}).finally(()=>{if(Gp&&Gp.p===p)Gp=null});
- Gp={C,p};return p;
-}
-function buildCells(){
- const sz=MAP.getSize(),nx=64,ny=Math.max(8,Math.round(64*sz.y/sz.x)),gx=new Float32Array(nx*ny),gy=new Float32Array(nx*ny);
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const ll=MAP.containerPointToLatLng(L.point((i+.5)/nx*sz.x,(j+.5)/ny*sz.y)),k=j*nx+i;
-  gx[k]=Math.max(0,Math.min(3,(ll.lng-G.lon0)/G.dlon));gy[k]=Math.max(0,Math.min(3,(ll.lat-G.lat0)/G.dlat))}
- cells={nx,ny,gx,gy};
-}
-function bil(a,gx,gy){const x0=Math.min(Math.floor(gx),2),y0=Math.min(Math.floor(gy),2),fx=gx-x0,fy=gy-y0,i=y0*4+x0;return(a[i]*(1-fx)+a[i+1]*fx)*(1-fy)+(a[i+4]*(1-fx)+a[i+5]*fx)*fy}
-function blend(){ // champs interpolés à l'instant ft (fondu continu entre deux heures)
- const h0=Math.min(24,Math.floor(ft)),h1=Math.min(24,h0+1),w=Math.min(1,ft-h0),A=G.hrs[h0],B=G.hrs[h1],o={};
- for(const k of["t","w","cl","u","v"]){const r=new Float32Array(16);for(let i=0;i<16;i++)r[i]=A[k][i]*(1-w)+B[k][i]*w;o[k]=r}
- return o;
-}
-const oc=document.createElement("canvas");
-function drawField(){
- const c=fcv.getContext("2d");c.clearRect(0,0,fcv.width,fcv.height);
- if(S.layer=="radar"||!G)return;
- if(!cells)buildCells();
- BL=blend();const{nx,ny,gx,gy}=cells;oc.width=nx;oc.height=ny;const octx=oc.getContext("2d"),img=octx.createImageData(nx,ny),d=img.data,k=S.layer;
- const arr=k=="temp"?BL.t:k=="wind"?BL.w:BL.cl;
- for(let i=0;i<nx*ny;i++){
-  const v=bil(arr,gx[i],gy[i]),rgb=scale(k,v),a=k=="temp"?.62:k=="wind"?.32:(.08+Math.min(1,v/100)*.7);
-  d[i*4]=rgb[0];d[i*4+1]=rgb[1];d[i*4+2]=rgb[2];d[i*4+3]=Math.round(a*255);
- }
- octx.putImageData(img,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(oc,0,0,fcv.width,fcv.height);
-}
-function stepWind(f){
- const c=wcv.getContext("2d"),w=wcv.width,h=wcv.height;
- c.globalCompositeOperation="destination-out";c.fillStyle=`rgba(0,0,0,${S.layer=="wind"?.06:1})`;c.fillRect(0,0,w,h);c.globalCompositeOperation="source-over";
- if(S.layer!="wind"||!G||!cells)return;
- if(!BL)BL=blend();const N=Math.round(w*h/170);
- const np=()=>({x:Math.random()*w,y:Math.random()*h,age:Math.random()*40,life:50+Math.random()*80});
- while(wparts.length<N)wparts.push(np());wparts.length=Math.min(wparts.length,N);
- c.lineWidth=2.2;c.lineCap="round";
- for(const p of wparts){
-  const ci=Math.min(cells.ny-1,p.y/h*cells.ny|0)*cells.nx+Math.min(cells.nx-1,p.x/w*cells.nx|0),gx=cells.gx[ci],gy=cells.gy[ci];
-  const u=bil(BL.u,gx,gy),v=bil(BL.v,gx,gy),sp=Math.hypot(u,v),k=.1*f,x2=p.x+u*k,y2=p.y+v*k;
-  const rgb=scale("wind",sp);c.strokeStyle=`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${Math.min(1,.6+sp/60)})`;
-  c.beginPath();c.moveTo(p.x,p.y);c.lineTo(x2,y2);c.stroke();
-  p.x=x2;p.y=y2;p.age+=f;
-  if(p.age>p.life||p.x<0||p.y<0||p.x>w||p.y>h)Object.assign(p,np(),{age:0});
- }
-}
-
-/* ----- radar RainViewer ----- */
-function loadRV(){
- if(RV&&Date.now()-RV.t<5*6e4)return Promise.resolve(false);
- if(RVp)return RVp;
- RVp=getJSON("https://api.rainviewer.com/public/weather-maps.json").then(j=>{
-  const fr=[...(j.radar.past||[]),...(j.radar.nowcast||[])];
-  RVL.forEach(l=>MAP.removeLayer(l));rvOn=new Set();
-  RVL=fr.map(f=>L.tileLayer(j.host+f.path+"/256/{z}/{x}/{y}/2/1_1.png",{className:"rv",opacity:0,maxNativeZoom:10,maxZoom:ZOOM,zIndex:10,attribution:"Radar © RainViewer"}).addTo(MAP));
-  RV={t:Date.now(),fr};return true;
- }).catch(()=>{RV=null;RVL=[];return false}).finally(()=>{RVp=null});
- return RVp;
-}
-function applyRadar(){
- if(!RV||!RVL.length)return;
- const on=S.layer=="radar",f0=Math.floor(ft),w=ft-f0,next=new Set();
- if(on){next.add(Math.min(f0,RVL.length-1));if(w>.001&&f0+1<RVL.length)next.add(f0+1)}
- [...rvOn,...next].forEach(i=>{const o=!on?0:i==f0?1-w:i==f0+1?w:0;RVL[i]&&RVL[i].setOpacity(.92*o)});
- rvOn=next;
-}
-
-/* ----- pastilles des villes ----- */
-function chip(html,rgb,sel){const dark=(rgb[0]*.299+rgb[1]*.587+rgb[2]*.114)>150;return`<div class="chip${sel?" sel":""}" style="background:rgba(${rgb},.93);color:${dark?"#001":"#fff"}">${html}</div>`}
-function markers(){
- if(!MKS)return;MKS.clearLayers();const h=Math.round(Math.min(ft,23));
- CITIES.forEach((c,i)=>{
-  const q=QK[i],sel=i==S.city,nm="";let html;
-  if(c.geo&&!sel)L.marker([c.lat,c.lon],{icon:L.divIcon({className:"mk",iconSize:[0,0],html:'<div class="me"><i></i></div>'}),interactive:false,zIndexOffset:900}).addTo(MKS);
-  if(!q)html=chip(nm+"…",[20,30,50],sel);
-  else{
-   const Ls=current(q),e=Ls[Math.min(S.layer=="radar"?0:h,Ls.length-1)];
-   if(S.layer=="temp")html=chip(nm+T(e.t)+"°",scale("temp",e.t),sel);
-   else if(S.layer=="wind")html=chip(nm+W(Math.round(e.w)),scale("wind",e.w),sel);
-   else if(S.layer=="cloud")html=chip(nm+Math.round(e.cl)+"%",scale("cloud",e.cl),sel);
-   else{const k=cond(sym(Ls[0]),Ls[0]);html=chip(nm+ico(k.c,k.n)+" "+T(Ls[0].t)+"°",[20,30,50],sel)}
-  }
-  L.marker([c.lat,c.lon],{icon:L.divIcon({className:"mk",html,iconSize:[0,0]}),zIndexOffset:sel?1000:0}).on("click",()=>{if(i==S.city)return;S.city=i;save();refresh(false);drawRadar()}).addTo(MKS);
- });
-}
-
-/* ----- boucle d'animation ----- */
-const tlMax=()=>S.layer=="radar"?(RV?Math.max(0,RV.fr.length-1):0):24;
-function label(){
- const C=CITIES[S.city],r=Math.round(ft);
- if(S.layer=="radar"){
-  if(RV&&RV.fr.length){const last=RV.fr.length-1,fr=RV.fr[Math.min(r,last)];$("tlLbl").textContent=(r>=last?"Maint.":"-"+Math.round((RV.fr[last].time-fr.time)/60)+" min")+" · "+fmtTs(fr.time*1000,C)}else $("tlLbl").textContent="";
- }else $("tlLbl").textContent=(r?"+"+r+" h":"Maint.")+" · "+fmtTs(Date.now()+r*36e5,C);
- $("mapTime").textContent=$("tlLbl").textContent;
-}
-function paint(dt){
- if(!MAP)return;
- if(S.layer!="radar"&&G&&!cells)buildCells();
- if(S.layer=="radar")applyRadar();else{applyRadar();drawField()}
- stepWind(Math.min(3,dt*60));
- const r=Math.round(ft);$("tl").value=r;
- if(r!==lastRound){lastRound=r;label();if(S.layer!="radar")markers()}
-}
-function mapLoop(ts){
- mapRaf=0;if(!mapOn())return;
- const dt=Math.min(.1,Math.max(0,(ts-lastTs)/1000)||.016);lastTs=ts;
- if(playing){
-  const mx=tlMax();
-  if(ft>=mx){if(!holdUntil)holdUntil=ts+1300;ft=mx;if(ts>holdUntil){ft=0;holdUntil=0}}
-  else ft=Math.min(mx,ft+dt*(S.layer=="radar"?1.5:3));
- }
- paint(dt);
- if(playing||S.layer=="wind")kick();
-}
-function kick(){if(!mapRaf)mapRaf=requestAnimationFrame(mapLoop)}
-function setLayer(){ft=S.layer=="radar"?999:0;lastRound=-1;wparts=[];BL=null;drawRadar()}
-async function drawRadar(){
- if(!mapOn())return;
- if(!initMap()){$("radNote").textContent="Carte indisponible : la bibliothèque Leaflet n'a pas pu être chargée (connexion ?).";return}
- syncSize();
- if(mapCity!==CITIES[S.city])lockView();
- const lay=S.layer;let fresh=false;
- if(lay=="radar"){fresh=await loadRV()}
- else loadGrid().then(ch=>{if(S.layer!="radar"&&mapOn()){lastRound=-1;if(ch||gerr)drawRadar();else kick()}});
- if(lay!=S.layer||!mapOn())return;
- const mx=tlMax();if(fresh)ft=mx;if(ft>mx)ft=mx;
- $("tl").max=mx;
- const lg=LEG[lay];$("legend").innerHTML=lg[0].map(c=>`<span style="background:${c}"></span>`).join("");$("legLbl").innerHTML=lg[1].map(t=>`<span>${t}</span>`).join("");
- if(lay=="radar")$("radNote").textContent=RV&&RV.fr.length?"Radar de précipitations réel (RainViewer), 2 dernières heures · vue verrouillée sur la région sélectionnée":"Radar indisponible pour le moment. Les températures (MET Norway) restent affichées.";
- else $("radNote").textContent=gerr?"Prévisions régionales indisponibles pour le moment.":G&&G.C===CITIES[S.city]?"Prévisions MET Norway sur la région (grille de 16 points) · vue verrouillée sur la région sélectionnée":"Chargement des prévisions régionales…";
- lastRound=-1;markers();paint(.016);kick();
-}
-$("tl").oninput=e=>{ft=+e.target.value;holdUntil=0;lastRound=-1;if(mapOn())paint(.016)};
-$("playBtn").onclick=()=>{playing=!playing;holdUntil=0;$("playBtn").textContent=playing?"❚❚":"▶";if(playing){if(ft>=tlMax())ft=0;kick()}};
 
 // villes
 function loadCities(){
- CITIES.forEach((c,i)=>fetchFc(i,"compact").then(E=>{if(CITIES[i]!==c)return;QK[i]=E;drawCities();if(MAP&&$("v-map").classList.contains("on"))markers()}).catch(()=>{}));
+ CITIES.forEach((c,i)=>fetchFc(i,"complete",i!==S.city).then(E=>{if(CITIES[i]!==c)return;QK[i]=E;drawCities()}).catch(()=>{}));
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let SR=[],SRs="idle",srT;
@@ -1579,13 +1373,13 @@ function locate(){
 function pickCity(i){if(i!==S.city)fastSwap();S.city=i;save();go("today");refresh(false);toast("📍 "+CITIES[i].n)}
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1600)}
 
-function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id=="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));scrollTo(0,0);if(v!="map"&&playing)$("playBtn").click();if(S.anim){v=="today"?FX.start():FX.stop()}if(v=="map")setTimeout(drawRadar,30);if(v=="fc")setTimeout(drawChart,30);if(v=="cities"||v=="map")loadCities();try{history.replaceState(null,"","#"+v)}catch(e){}}
+function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id=="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));scrollTo(0,0);if(S.anim){v=="today"?FX.start():FX.stop()}if(v=="fc")setTimeout(drawChart,30);if(v=="cities")loadCities();try{history.replaceState(null,"","#"+v)}catch(e){}}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 const segs=(id,key,fn)=>document.querySelectorAll("#"+id+" button").forEach(b=>{b.onclick=()=>{document.querySelectorAll("#"+id+" button").forEach(x=>x.classList.remove("on"));b.classList.add("on");S[key]=b.dataset.k||b.dataset.l||b.dataset.v;save();fn()}});
-segs("chartSeg","chart",drawChart);segs("layerSeg","layer",setLayer);document.querySelectorAll("#layerSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l==S.layer));
-["uT","uW","uP","uH"].forEach(id=>{document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v==S[id]));segs(id,id,()=>{render();drawRadar();drawCities()})});
+segs("chartSeg","chart",drawChart);
+["uT","uW","uP","uH"].forEach(id=>{document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v==S[id]));segs(id,id,()=>{render();drawCities()})});
 document.querySelectorAll(".sw").forEach(s=>{s.classList.toggle("on",!!S[s.dataset.s]);s.onclick=()=>{s.classList.toggle("on");S[s.dataset.s]=s.classList.contains("on");save();render()}});
-addEventListener("resize",()=>{drawChart();drawRadar();FX.resize()});
+addEventListener("resize",()=>{drawChart();FX.resize()});
 /* le texte (température, condition, max/min) se décale vers le bas pour ne jamais recouvrir le soleil ni la lune */
 (()=>{const hero=document.querySelector("#v-today .hero"),els=["hT","hC","hHL"].map($);let shift=0;hero.style.transition="padding-top .7s ease";
  const tw=e=>{const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return[b.left,b.right]};
@@ -1609,11 +1403,11 @@ addEventListener("resize",()=>{drawChart();drawRadar();FX.resize()});
   if(a>0){if(c!==lc){lc=c;$("cmpC").textContent=c}if(t!==lt){lt=t;$("cmpT").textContent=t;$("cmpT").style.display=t?"":"none"}}};
  addEventListener("scroll",()=>{if(!tk){tk=true;requestAnimationFrame(upd)}},{passive:true});
  document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>setTimeout(upd,60)));upd()})();
-document.addEventListener("visibilitychange",()=>{if(document.hidden)FX.pause();else{if(S.anim&&$("v-today").classList.contains("on"))FX.start();if(mapOn())drawRadar();refresh(false)}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)FX.pause();else{if(S.anim&&$("v-today").classList.contains("on"))FX.start();refresh(false)}});
 applyTheme();
 addEventListener("online",()=>refresh(false));
-setInterval(()=>{if(!document.hidden)refresh(false)},60000); // re-rendu chaque minute ; nouvelle requête seulement si le cache (10 min) a expiré
-refresh(false);const hv=location.hash.slice(1);if(["today","fc","map","cities","set"].includes(hv))go(hv);
+setInterval(()=>{if(!document.hidden)refresh(false)},60000); // re-rendu chaque minute ; nouvelle requête seulement si le cache (6 h minimum) a expiré
+refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].includes(hv))go(hv);
 
 ["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",ev=>{if(ev.touches.length>1||(ev.scale&&ev.scale!==1))ev.preventDefault()},{passive:false});
