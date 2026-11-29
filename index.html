@@ -133,6 +133,13 @@ html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.tx
 .row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}.row:last-child{border:0}
 .tg{display:flex;background:var(--seg);border-radius:10px;padding:2px}.tg button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:8px;font:600 13px Inter;cursor:pointer}.tg button.on{background:var(--acc);color:var(--onacc)}
 .sw{width:48px;height:28px;border-radius:14px;background:var(--track2);position:relative;cursor:pointer;transition:.2s}.sw::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}.sw.on{background:#34c759}.sw.on::after{left:23px}
+.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}.tap:active{transform:scale(.985)}
+#dtl{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--txt);padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 16px);overflow-y:auto}
+#dtl.on{display:flex}#dtl .dh{display:flex;align-items:center;gap:10px;margin-bottom:6px}#dtl .dh b{font-size:19px;flex:1}
+#dtl .dx{width:34px;height:34px;border-radius:50%;border:0;background:var(--track2);color:var(--txt);font-size:20px;line-height:1}
+#dtl .dv{font-size:40px;font-weight:600;letter-spacing:-1px}#dtl .dsub{color:var(--mut);font-size:13px;min-height:18px;margin-bottom:8px}
+#dtl canvas{width:100%;height:280px;touch-action:none;display:block}
+#dtl .ds{display:flex;justify-content:space-between;gap:8px;margin-top:12px}#dtl .ds div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:12px;color:var(--mut)}#dtl .ds b{display:block;color:var(--txt);font-size:17px;margin-top:2px}
 nav{position:fixed;bottom:0;left:0;right:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:var(--nav);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:10}
 nav .in{display:flex;max-width:520px;width:100%;justify-content:space-around}
 nav button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font:500 10px Inter;cursor:pointer;padding:6px 10px;border-radius:12px;transition:.2s}
@@ -164,16 +171,16 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
     <div class="hl" id="hHL"></div>
   </div>
   <div class="card alert" id="alertBox" style="display:none"></div>
-  <div class="card"><div class="ct"><span data-ci="clock"></span> Prévisions horaires</div><div class="hours" id="hours"></div></div>
+  <div class="card tap" onclick="openDetail('t')"><div class="ct"><span data-ci="clock"></span> Prévisions horaires</div><div class="hours" id="hours"></div></div>
   <div class="grid">
-    <div class="card"><div class="ct"><span data-ci="thermo"></span> Ressenti</div><div class="big" id="feel"></div><div class="sub" id="feelS"></div></div>
-    <div class="card"><div class="ct"><span data-ci="sun"></span> Indice UV</div><div class="big" id="uv"></div><div class="bar"><i id="uvI"></i></div><div class="sub" id="uvS"></div></div>
-    <div class="card"><div class="ct"><span data-ci="wind"></span> Vent</div><div class="compass"><span class="n">N</span><span class="s">S</span><span class="e">E</span><span class="w">O</span><div class="needle" id="needle"></div></div><div class="sub" style="text-align:center" id="wind"></div></div>
-    <div class="card"><div class="ct"><span data-ci="drop"></span> Humidité</div><div class="big" id="hum"></div><div class="sub" id="humS"></div></div>
-    <div class="card"><div class="ct"><span data-ci="rain"></span> Précipitations</div><div class="big" id="prec"></div><div class="sub">prévues sur les 24 prochaines heures</div></div>
-    <div class="card"><div class="ct"><span data-ci="cloud"></span> Nuages</div><div class="big" id="vis"></div><div class="sub" id="visS"></div></div>
-    <div class="card"><div class="ct"><span data-ci="gauge"></span> Pression</div><div class="big" id="pres"></div><div class="sub" id="presS"></div></div>
-    <div class="card"><div class="ct"><span data-ci="fog"></span> Point de rosée</div><div class="big" id="dew"></div><div class="sub" id="dewS"></div></div>
+    <div class="card tap" onclick="openDetail('feel')"><div class="ct"><span data-ci="thermo"></span> Ressenti</div><div class="big" id="feel"></div><div class="sub" id="feelS"></div></div>
+    <div class="card tap" onclick="openDetail('uv')"><div class="ct"><span data-ci="sun"></span> Indice UV</div><div class="big" id="uv"></div><div class="bar"><i id="uvI"></i></div><div class="sub" id="uvS"></div></div>
+    <div class="card tap" onclick="openDetail('wind')"><div class="ct"><span data-ci="wind"></span> Vent</div><div class="compass"><span class="n">N</span><span class="s">S</span><span class="e">E</span><span class="w">O</span><div class="needle" id="needle"></div></div><div class="sub" style="text-align:center" id="wind"></div></div>
+    <div class="card tap" onclick="openDetail('hum')"><div class="ct"><span data-ci="drop"></span> Humidité</div><div class="big" id="hum"></div><div class="sub" id="humS"></div></div>
+    <div class="card tap" onclick="openDetail('prec')"><div class="ct"><span data-ci="rain"></span> Précipitations</div><div class="big" id="prec"></div><div class="sub">prévues sur les 24 prochaines heures</div></div>
+    <div class="card tap" onclick="openDetail('cl')"><div class="ct"><span data-ci="cloud"></span> Nuages</div><div class="big" id="vis"></div><div class="sub" id="visS"></div></div>
+    <div class="card tap" onclick="openDetail('pres')"><div class="ct"><span data-ci="gauge"></span> Pression</div><div class="big" id="pres"></div><div class="sub" id="presS"></div></div>
+    <div class="card tap" onclick="openDetail('dew')"><div class="ct"><span data-ci="fog"></span> Point de rosée</div><div class="big" id="dew"></div><div class="sub" id="dewS"></div></div>
   </div>
   <div class="card" style="margin-top:14px"><div class="ct"><span data-ci="sunrise"></span> Soleil</div><div class="sun"><svg viewBox="0 0 300 90" id="sunSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="rise"></span><span id="dayLen" style="color:var(--mut)"></span><span id="set"></span></div></div>
   <div class="card"><div class="ct"><span data-ci="moon"></span> Trajet de la lune</div><div class="sun"><svg viewBox="0 0 300 90" id="moonSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="mrise"></span><span id="mLen" style="color:var(--mut)"></span><span id="mset"></span></div></div>
@@ -230,6 +237,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
 </section>
 </div>
 
+<div id="dtl"><div class="dh"><b id="dT"></b><button class="dx" onclick="closeDetail()" aria-label="Fermer">×</button></div><div class="dv" id="dV"></div><div class="dsub" id="dS"></div><canvas id="dC"></canvas><div class="ds" id="dSt"></div></div>
 <nav><div class="in">
   <button class="on" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Aujourd'hui</button>
   <button data-v="fc"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Prévisions</button>
@@ -514,7 +522,9 @@ function build(E,sun,C){
  const cur={t:c0.t,c:k.c,n:k.n,feel:c0.t+.33*ee-.7*(c0.w/3.6)-4,hum:Math.round(c0.hum),wind:Math.round(c0.w),gust:Math.round(c0.gust),dir:c0.dir,
   pres:Math.round(c0.pres),trend:dp>1?"en hausse":dp<-1?"en baisse":"stable",cl:Math.round(c0.cl),fog:c0.fog,
   dew:c0.dew??(c0.t-(100-c0.hum)/5),uv:uvEff(c0),prec:hours.slice(0,24).reduce((a,h)=>a+h.mm,0)};
- return{C,sun,cur,days,hours};
+ const series=L.filter(e=>e.ts-c0.ts<9*864e5).map((e,i,A)=>{const p=parts(e.ts,C.tz),nx=A[i+1],step=nx?Math.max(1,Math.round((nx.ts-e.ts)/36e5)):1,ev=e.hum/100*6.105*Math.exp(17.27*e.t/(237.7+e.t)),mmS=step<=1.5?(e.p1??0):(e.p6??0);
+  return{ts:e.ts,H:p.H,dd:p.d,wd:wd(p),step,t:e.t,feel:e.t+.33*ev-.7*(e.w/3.6)-4,hum:e.hum,pres:e.pres,w:e.w,gust:e.gust,cl:e.cl,dew:e.dew??(e.t-(100-e.hum)/5),uv:uvEff(e)||0,mm:mmS/step,mmS}});
+ return{C,sun,cur,days,hours,series};
 }
 function quick(E){
  const L=current(E),h=L.filter(e=>e.ts-L[0].ts<24*36e5),k=cond(sym(L[0]),L[0]);
@@ -1248,6 +1258,64 @@ function render(){
  drawChart();drawCities();
 }
 
+
+// ---- détail à 9 jours (ouvert par chaque dalle de la page principale) ----
+const DT={
+ t:{n:"Température",u:()=>"°"+S.uT,f:e=>T(e.t),dec:0,c:["#ffb340","#ff6b6b"]},
+ feel:{n:"Température ressentie",u:()=>"°"+S.uT,f:e=>T(e.feel),f2:e=>T(e.t),l2:"Réelle",dec:0,c:["#ffb340","#ff6b6b"]},
+ uv:{n:"Indice UV",u:()=>"",f:e=>e.uv,bar:1,min0:1,dec:0,c:["#ffd84d","#ff9f1a"]},
+ wind:{n:"Vent",u:()=>S.uW=="ms"?"m/s":S.uW=="mph"?"mph":"km/h",f:e=>S.uW=="ms"?e.w/3.6:S.uW=="mph"?e.w/1.609:e.w,f2:e=>S.uW=="ms"?e.gust/3.6:S.uW=="mph"?e.gust/1.609:e.gust,l2:"Rafales",min0:1,dec:0,c:["#a0f0c0","#3ddc84"]},
+ hum:{n:"Humidité",u:()=>"%",f:e=>e.hum,lo:0,hi:100,dec:0,c:["#7fd4ff","#2a9dff"]},
+ prec:{n:"Précipitations",u:()=>"mm/h",f:e=>e.mm,bar:1,min0:1,dec:1,c:["#5ec8ff","#2a7fff"]},
+ cl:{n:"Nuages",u:()=>"%",f:e=>e.cl,lo:0,hi:100,dec:0,c:["#cfd8e8","#9fb0cc"]},
+ pres:{n:"Pression",u:()=>"hPa",f:e=>e.pres,dec:0,c:["#c9a6ff","#8e6bff"]},
+ dew:{n:"Point de rosée",u:()=>"°"+S.uT,f:e=>T(e.dew),dec:0,c:["#7fe3d0","#2cc3a8"]}
+};
+let DK=null,DX=null;
+function openDetail(k){if(!D||!D.series)return;DK=k;DX=null;const m=DT[k];$("dT").textContent=m.n+" · 9 jours";$("dtl").classList.add("on");document.body.style.overflow="hidden";drawDetail()}
+function closeDetail(){$("dtl").classList.remove("on");document.body.style.overflow="";DK=null}
+function drawDetail(){
+ if(!DK||!D)return;
+ const m=DT[DK],Sx=D.series,n=Sx.length,cv=$("dC"),dpr=devicePixelRatio||1,w=cv.clientWidth||360,h=280;cv.width=w*dpr;cv.height=h*dpr;
+ const g=cv.getContext("2d");g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+ const v1=Sx.map(m.f),v2=m.f2?Sx.map(m.f2):null,all=v2?v1.concat(v2):v1;
+ let mn=m.lo!=null?m.lo:Math.min(...all),mx=m.hi!=null?m.hi:Math.max(...all);
+ if(m.min0)mn=0;if(m.lo==null){const pd=(mx-mn)*.12||1;mx+=pd;if(!m.min0)mn-=pd}if(DK=="uv")mx=Math.max(mx,6);if(mx<=mn)mx=mn+1;
+ const padL=34,padR=8,top=20,bot=24,t0=Sx[0].ts,t1=Sx[n-1].ts+Sx[n-1].step*36e5,X=ts=>padL+(ts-t0)/(t1-t0)*(w-padL-padR),Y=v=>h-bot-(v-mn)/(mx-mn)*(h-top-bot);
+ const cs=getComputedStyle(cv),grid=cs.getPropertyValue("--track")||"rgba(255,255,255,.18)",mut=cs.getPropertyValue("--mut"),txt=cs.getPropertyValue("--txt");
+ g.font="10px Inter,sans-serif";g.fillStyle=mut;g.strokeStyle=grid;g.lineWidth=1;
+ for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=Y(v);g.beginPath();g.moveTo(padL,y);g.lineTo(w-padR,y);g.stroke();g.fillText(m.dec?v.toFixed(m.dec):Math.round(v),2,y+3)}
+ // jours : bandes alternées + libellés
+ let st=0;
+ for(let i=1;i<=n;i++){if(i==n||Sx[i].dd!=Sx[st].dd){const xa=X(Sx[st].ts),xb=i==n?X(t1):X(Sx[i].ts);
+  if(st>0){g.strokeStyle=mut;g.globalAlpha=.35;g.setLineDash([3,4]);g.beginPath();g.moveTo(xa,top-4);g.lineTo(xa,h-bot);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  const lb=DAYS[Sx[st].wd]+" "+Sx[st].dd;g.font="600 10px Inter,sans-serif";g.fillStyle=txt;const tw=g.measureText(lb).width;if(xb-xa>tw+4)g.fillText(lb,(xa+xb)/2-tw/2,h-8);g.font="10px Inter,sans-serif";
+  st=i}}
+ const col=m.c;
+ if(m.bar){Sx.forEach((e,i)=>{const xa=X(e.ts),xb=X(e.ts+e.step*36e5),bw=Math.max(1.5,xb-xa-1),y=Y(v1[i]);if(v1[i]<=0)return;const gr=g.createLinearGradient(0,y,0,h-bot);gr.addColorStop(0,col[0]);gr.addColorStop(1,col[1]+"33");g.fillStyle=gr;g.fillRect(xa,y,bw,h-bot-y)})}
+ else{
+  const pts=v=>Sx.map((e,i)=>[X(e.ts+e.step*18e5),Y(v[i])]);
+  const P=pts(v1),gr=g.createLinearGradient(0,top,0,h-bot);gr.addColorStop(0,col[0]+"88");gr.addColorStop(1,col[0]+"00");
+  g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.lineTo(P[n-1][0],h-bot);g.lineTo(P[0][0],h-bot);g.fillStyle=gr;g.fill();
+  if(v2){const Q=pts(v2);g.beginPath();Q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle=mut;g.lineWidth=1.6;g.setLineDash([4,4]);g.stroke();g.setLineDash([])}
+  g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle=col[1];g.lineWidth=2.6;g.lineJoin="round";g.stroke();
+ }
+ // maintenant
+ const xn=X(Date.now());if(xn>padL&&xn<w-padR){g.strokeStyle=txt;g.globalAlpha=.5;g.lineWidth=1;g.beginPath();g.moveTo(xn,top-4);g.lineTo(xn,h-bot);g.stroke();g.globalAlpha=1}
+ // curseur
+ let ix=DX==null?0:DX;const e=Sx[ix],cx=X(e.ts+(m.bar?0:e.step*18e5));
+ if(DX!=null){g.strokeStyle=txt;g.lineWidth=1;g.beginPath();g.moveTo(cx,top-4);g.lineTo(cx,h-bot);g.stroke();if(!m.bar){g.fillStyle=col[1];g.beginPath();g.arc(cx,Y(v1[ix]),4.5,0,7);g.fill()}}
+ const nowI=Math.max(0,Sx.findIndex(x=>x.ts+x.step*36e5>Date.now())),sel=DX==null?nowI:DX,E=Sx[sel],val=v1[sel],fm=x=>m.dec?x.toFixed(m.dec):Math.round(x);
+ $("dV").textContent=fm(val)+(m.u()?" "+m.u():"");
+ $("dS").textContent=(DX==null?"Maintenant":DAYS[E.wd]+" "+E.dd+" · "+HR(E.H)+(E.step>1?" ("+E.step+" h)":""))+(v2?" · "+m.l2+" "+fm(v2[sel])+" "+m.u():"")+(DK=="prec"&&E.step>1?" · "+E.mmS.toFixed(1)+" mm sur "+E.step+" h":"");
+ const mi=Math.min(...v1),ma=Math.max(...v1),av=v1.reduce((a,b)=>a+b,0)/n,tot=Sx.reduce((a,x)=>a+x.mmS,0);
+ $("dSt").innerHTML=DK=="prec"?`<div>Maximum<b>${ma.toFixed(1)} mm/h</b></div><div>Cumul 9 jours<b>${tot.toFixed(1)} mm</b></div><div>Heures de pluie<b>${Sx.filter(x=>x.mm>=.1).reduce((a,x)=>a+x.step,0)} h</b></div>`:`<div>Minimum<b>${fm(mi)} ${m.u()}</b></div><div>Moyenne<b>${fm(av)} ${m.u()}</b></div><div>Maximum<b>${fm(ma)} ${m.u()}</b></div>`;
+ cv._X=X;cv._n=n;
+}
+(function(){const cv=document.getElementById("dC");if(!cv)return;
+ const mv=ev=>{if(!DK||!D)return;const r=cv.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left,Sx=D.series,t0=Sx[0].ts,t1=Sx[Sx.length-1].ts+Sx[Sx.length-1].step*36e5,padL=34,padR=8,ts=t0+(x-padL)/(r.width-padL-padR)*(t1-t0);let i=Sx.findIndex(e=>e.ts+e.step*36e5>ts);if(i<0)i=Sx.length-1;DX=i;drawDetail();ev.preventDefault()};
+ cv.addEventListener("touchstart",mv,{passive:false});cv.addEventListener("touchmove",mv,{passive:false});cv.addEventListener("mousemove",ev=>{if(ev.buttons)mv(ev)});cv.addEventListener("mousedown",mv);
+})();
 function openDay(el){const was=el.classList.contains("open");document.querySelectorAll("#days .day.open").forEach(x=>x.classList.remove("open"));if(!was){el.classList.add("open");setTimeout(()=>el.scrollIntoView({block:"nearest",behavior:"smooth"}),50)}}
 function drawChart(){
  if(!D)return;
