@@ -136,7 +136,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
 <!-- AUJOURD'HUI -->
 <section class="view on" id="v-today">
   <div class="top">
-    <div><div class="loc">📍 <span id="cityName"></span></div><div class="loc" id="citySub" style="display:none"><span style="visibility:hidden">📍</span><span id="citySubT"></span></div><div class="loc" style="font-weight:400;margin-top:3px"><span style="visibility:hidden">📍</span><span class="date" id="dateStr"></span></div></div>
+    <div><div class="loc"><span id="cityName"></span></div><div class="loc" id="citySub" style="display:none"><span style="visibility:hidden">📍</span><span id="citySubT"></span></div><div class="loc" style="font-weight:400;margin-top:3px"><span class="date" id="dateStr"></span></div></div>
   </div>
   <div class="card" id="status" style="display:none;text-align:center"></div>
   <div class="hero">
@@ -235,7 +235,7 @@ if(S.anim===null)S.anim=!(matchMedia("(prefers-reduced-motion: reduce)").matches
 /* Position GPS : « Ma position » en titre, la ville ou le village en dessous. */
 const geoSub=C=>C.named?C.n+", "+C.c:C.c;
 function setCityName(C){
- if(C.geo){$("cityName").textContent="Ma position";$("citySubT").textContent=geoSub(C);$("citySub").style.display=""}
+ if(C.geo){$("cityName").textContent=geoSub(C);$("citySubT").textContent=geoSub(C);$("citySub").style.display="none"}
  else{$("cityName").textContent=C.n+", "+C.c;$("citySub").style.display="none"}
 }
 const save=()=>{try{localStorage.setItem("meteoPro",JSON.stringify(S))}catch(e){}};
