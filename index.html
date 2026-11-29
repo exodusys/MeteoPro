@@ -539,7 +539,7 @@ const FX=(()=>{
   g.globalCompositeOperation="destination-out";const fg=g.createLinearGradient(0,h*.6,0,h*.88);fg.addColorStop(0,"rgba(0,0,0,0)");fg.addColorStop(1,"rgba(0,0,0,1)");g.fillStyle=fg;g.fillRect(0,h*.6,w,h*.4);
   return c;
  }
- const flake=(()=>{const c=off(48,48),g=c.getContext("2d"),gr=g.createRadialGradient(24,24,0,24,24,24);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.35,"rgba(255,255,255,.55)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,48,48);return c})();
+ const flake=(()=>{const c=off(48,48),g=c.getContext("2d"),gr=g.createRadialGradient(24,24,0,24,24,24);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.4,"rgba(255,255,255,1)");gr.addColorStop(.47,"rgba(255,255,255,0)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,48,48);return c})();   // disque net, sans halo
  /* ---------- Lune hyper réaliste : relief + albédo procéduraux (vraies positions des mers et cratères), éclairage calculé selon la phase ---------- */
  const MN_N=384;
  function mkMoon(){
@@ -727,8 +727,8 @@ const FX=(()=>{
 
  /* ---------- couches nuageuses (bruit fractal, bords éclairés) ---------- */
  function mkDeck(layer,p,cv){
-  const TW=640,TH=300,c=off(TW,TH),g=c.getContext("2d"),im=g.createImageData(TW,TH),D=new Float32Array(TW*TH),r=srand(layer*104729+17);
-  const NX=[4,6,8][layer],NY=[2,3,4][layer],O=6,grids=[];   // isotrope : bosses arrondies de cumulus (et non plus des strates étirées)
+  const TW=512,TH=170,c=off(TW,TH),g=c.getContext("2d"),im=g.createImageData(TW,TH),D=new Float32Array(TW*TH),r=srand(layer*104729+17);
+  const NX=[2,3,4][layer],NY=[7,9,11][layer],O=5,grids=[];
   for(let o=0;o<O;o++){const nx=NX<<o,ny=(NY<<o)+1,a=new Float32Array(nx*ny);for(let i=0;i<a.length;i++)a[i]=r();grids.push({nx,ny,a})}
   const sm=t=>t*t*(3-2*t);
   const nz=(G,x,y)=>{const fx=x*G.nx,fy=y*(G.ny-1),x0=Math.floor(fx),y0=Math.floor(fy),tx=sm(fx-x0),ty=sm(fy-y0),X0=((x0%G.nx)+G.nx)%G.nx,X1=(X0+1)%G.nx,Y0=Math.min(G.ny-1,Math.max(0,y0)),Y1=Math.min(G.ny-1,Y0+1),A=G.a;
@@ -737,22 +737,13 @@ const FX=(()=>{
   const thr=.66-.36*cv;
   for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){
    const u=x/TW,v=y/TH,w1=nz(grids[1],(u+.31)%1,v)-.5,w2=nz(grids[1],(u+.67)%1,Math.min(1,v+.13))-.5;
-   const uu=((u+w1*.045)%1+1)%1,vv=Math.min(1,Math.max(0,v+w2*.03));
-   /* cumulus : fbm de base + "billow" (bosses arrondies) + détail fin turbulent sur les bords */
-   let d=fbm(uu,vv);
+   let d=fbm(((u+w1*.035)%1+1)%1,Math.min(1,Math.max(0,v+w2*.02)));
    D[y*TW+x]=d-v*.42;
   }
-  /* version floutée de la densité : sert à l'éclairage doux (évite les traînées verticales) */
-  const Dm=new Float32Array(TW*TH),Tm=new Float32Array(TW*TH),BR=6;
-  for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){let a=0;for(let q=-BR;q<=BR;q++)a+=D[y*TW+((x+q)%TW+TW)%TW];Tm[y*TW+x]=a/(2*BR+1)}
-  for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){let a=0;for(let q=-BR;q<=BR;q++)a+=Tm[Math.min(TH-1,Math.max(0,y+q))*TW+x];Dm[y*TW+x]=a/(2*BR+1)}
   for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){
-   const i=y*TW+x,d=D[i],al=Math.max(0,Math.min(1,(d-thr)/.13)),al2=al*al*(3-2*al);
+   const i=y*TW+x,d=D[i],al=Math.max(0,Math.min(1,(d-thr)/.2)),al2=al*al*(3-2*al);
    const dx=D[y*TW+(x+3)%TW],dy=D[Math.min(TH-1,y+4)*TW+x],lit=(d-(dx+dy)*.5)*5;
-   /* éclairage venant du haut (légèrement de la gauche) : on regarde la densité du nuage "au-dessus" ; peu de matière au-dessus = bord éclairé, beaucoup = ombre portée */
-   let occ=0;for(let q=1;q<=6;q++){occ+=Dm[Math.max(0,y-q*6)*TW+((x-q*3)%TW+TW)%TW]}occ/=6;
-   const rim=Math.max(-1,Math.min(1,(Dm[i]-occ)*3.6)),ins=Math.max(0,d-thr);
-   let k=.4+lit*1.05+rim*.62+ins*.5;k=Math.max(0,Math.min(1,k));k=k*k*(3-2*k)*.75+k*.25;
+   let k=.5+lit+(d-thr)*1.1;k=Math.max(0,Math.min(1,k));
    const o=i*4,L=p[0],Dk=p[1];
    im.data[o]=Dk[0]+(L[0]-Dk[0])*k;im.data[o+1]=Dk[1]+(L[1]-Dk[1])*k;im.data[o+2]=Dk[2]+(L[2]-Dk[2])*k;im.data[o+3]=al2*255;
   }
@@ -769,10 +760,10 @@ const FX=(()=>{
  function mkPuffState(init){const sc=.8+Math.random()*.45,w=Math.max(820,W*1.15)/512*190*sc;return{sc,x:init?Math.random()*W:0,y:H*(-.03+Math.random()*.43),w,v:1.6+Math.random()*.6,o:.55+Math.random()*.3,k:Math.floor(Math.random()*6),a:init?1:0}}
  function puffSp(key){
   if(puffCache.d===deck&&puffCache.k===key&&puffCache.s)return puffCache.s;
-  const srcs=[deck[2],deck[1],deck[2],deck[1],deck[2],deck[1]],out=[],cw=240,ch=113,sm=off(19,9),sg=sm.getContext("2d",{willReadFrequently:true});let sd=4242;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const srcs=[deck[2],deck[1],deck[2],deck[1],deck[2],deck[1]],out=[],cw=190,ch=90,sm=off(19,9),sg=sm.getContext("2d",{willReadFrequently:true});let sd=4242;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   for(let k=0;k<6;k++){
    const src=srcs[k];let best=[0,0],bd=-1;
-   for(let tr=0;tr<14;tr++){const sx=Math.floor(R()*(src.width-cw)),sy=Math.floor(R()*(src.height-ch));sg.clearRect(0,0,19,9);sg.drawImage(src,sx,sy,cw,ch,0,0,19,9);
+   for(let tr=0;tr<14;tr++){const sx=Math.floor(R()*(512-cw)),sy=Math.floor(R()*(170-ch));sg.clearRect(0,0,19,9);sg.drawImage(src,sx,sy,cw,ch,0,0,19,9);
     const d=sg.getImageData(0,0,19,9).data;let m=0;for(let q=3;q<d.length;q+=4)m+=d[q];m/=(171*255);if(m>bd){bd=m;best=[sx,sy]}}
    const c=off(cw,ch),g=c.getContext("2d");g.drawImage(src,best[0],best[1],cw,ch,0,0,cw,ch);
    g.globalCompositeOperation="destination-in";g.save();g.translate(cw/2,ch/2);g.scale(1,ch/cw);
@@ -861,15 +852,43 @@ const FX=(()=>{
   for(let z=0;z<3;z++){ctx.lineWidth=LW[z];ctx.strokeStyle=`rgba(${col},${A[z]*(.55+.6*I)})`;ctx.beginPath();
    for(const p of rain){if(p.z!==z)continue;const L=p.v*(.02+.016*I);ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-sl*L,p.y-L)}ctx.stroke()}
  }
+ /* ---------- flocons photographiques : agrégats irréguliers, translucides, frange duveteuse, ombrés (clair dessus, gris-bleu dessous) ; aucun halo ;
+    proches = flous (profondeur de champ) et étirés dans le sens de la chute (flou de mouvement) ---------- */
+ const SNOWS=(()=>{
+  const hash=(x,y,s)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,2147483647);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295};
+  const vn=(x,y,s)=>{const x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+   return(hash(x0,y0,s)*(1-u)+hash(x0+1,y0,s)*u)*(1-v)+(hash(x0,y0+1,s)*(1-u)+hash(x0+1,y0+1,s)*u)*v};
+  const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const mk=(seed,soft)=>{
+   const S=96,C=S/2,c=off(S,S),g=c.getContext("2d"),im=g.createImageData(S,S),rs=(sd=>()=>(sd=(sd*16807)%2147483647)/2147483647)(seed*977+11),H=[];
+   for(let k=2;k<=9;k++)H.push([k,(.13/(k*.55))*(.6+rs()*.8),rs()*6.283]);
+   const R=S*(.17+rs()*.05),sq=.72+rs()*.28;
+   for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+    const dx=x-C,dy=(y-C)/sq,d=Math.hypot(dx,dy),th=Math.atan2(dy,dx);let A=1;for(const [k,am,ph] of H)A+=am*Math.sin(k*th+ph);
+    const t=d/(R*A),dens=vn(x*.07,y*.07,seed)*.55+vn(x*.16,y*.16,seed+7)*.3+vn(x*.34,y*.34,seed+13)*.15,
+     es=soft?.7:.3,base=1-ss(1-es,1+es*.35,t),hair=vn(x*.5,y*.5,seed+29);
+    let al=base*(t>.5?.35+.9*hair:1)*(.5+.75*dens);al=Math.max(0,Math.min(1,al));
+    const lit=Math.max(0,Math.min(1,.5*dens+.5*(1-(dy/R+1)/2))),m=.5+.5*lit,o=(y*S+x)*4;
+    im.data[o]=196+(255-196)*m;im.data[o+1]=212+(255-212)*m;im.data[o+2]=236+(255-236)*m;im.data[o+3]=al*255}
+   g.putImageData(im,0,0);return c};
+  const o={sharp:[],soft:[]};for(let k=0;k<8;k++){o.sharp.push(mk(k+3,false));o.soft.push(mk(k+41,true))}return o})();
  function drawSnow(dt,t,I){
   const area=W*H/(390*844),N=Math.round((50+I*270)*area*q);
-  while(snow.length<N){const z=Math.random();snow.push({x:R(-30,W+30),y:R(-20,H),z,r:1+z*3.2,ph:R(0,PI2),v:(26+z*72)*R(.8,1.2),sw:R(.4,1.2)})}
+  while(snow.length<N){const z=Math.random();snow.push({x:R(-30,W+30),y:R(-20,H),z,r:1+z*3.2,ph:R(0,PI2),v:(26+z*72)*R(.8,1.2),sw:R(.4,1.2),k:Math.floor(Math.random()*6),rot:R(0,PI2),sp:R(-.8,.8),f2:R(.7,1.9),ph2:R(0,PI2)})}
   if(snow.length>N)snow.length=N;
   const wx=eastX()*Math.min(st.wind,50)*2.2;
   for(const p of snow){
-   p.y+=p.v*(.7+.5*I)*dt;p.x+=(wx*(.4+p.z)+Math.sin(t*.8*p.sw+p.ph)*18*(.3+p.z))*dt;
+   const fl=1+.26*Math.sin(t*p.f2*1.7+p.ph2)+.1*Math.sin(t*p.f2*3.1+p.ph);   // chute irrégulière
+   p.y+=p.v*(.7+.5*I)*dt*Math.max(.3,fl);
+   p.x+=(wx*(.4+p.z)+Math.sin(t*.8*p.sw+p.ph)*18*(.3+p.z)+Math.sin(t*p.f2*1.3+p.ph2)*8*p.z)*dt;p.rot+=p.sp*dt;
    if(p.y>(floorY<1e8?floorY:H+10)){p.y=R(-30,-5);p.x=R(-30,W+30)}if(p.x<-40)p.x=W+30;if(p.x>W+40)p.x=-30;
-   const s=p.r*2*(p.z>.85?2.5:1.6)*(.75+.45*I);ctx.globalAlpha=(p.z>.85?.55:.35+.5*p.z);ctx.drawImage(flake,p.x-s/2,p.y-s/2,s,s);
+   const sz=.75+.45*I;
+   if(p.z<.3){const s=p.r*2*1.5*sz;ctx.globalAlpha=.34+.5*p.z;ctx.drawImage(flake,p.x-s/2,p.y-s/2,s,s)}
+   else{const near=p.z>.78,s=p.r*2*(near?5:3.2)*sz*(.85+.3*Math.sin(p.ph)),c=Math.cos(p.rot),n=Math.sin(p.rot),sq=.8+.2*Math.abs(Math.sin(t*.5*p.sw+p.ph)),
+     st_=near?1+Math.min(.25,p.v*.002):1;   // flou de mouvement : les flocons proches sont étirés dans le sens de la chute
+    ctx.globalAlpha=near?.62:.5+.4*p.z;
+    if(near)ctx.setTransform(dpr,0,0,dpr*st_,dpr*p.x,dpr*p.y);else ctx.setTransform(dpr*c,dpr*n*sq,-dpr*n,dpr*c*sq,dpr*p.x,dpr*p.y);
+    ctx.drawImage((near?SNOWS.soft:SNOWS.sharp)[p.k%8],-s/2,-s/2,s,s);ctx.setTransform(dpr,0,0,dpr,0,0)}
   }
   ctx.globalAlpha=1;
  }
