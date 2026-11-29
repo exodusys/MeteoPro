@@ -861,13 +861,13 @@ const FX=(()=>{
   const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
   const mk=(seed,soft)=>{
    const S=96,C=S/2,c=off(S,S),g=c.getContext("2d"),im=g.createImageData(S,S),rs=(sd=>()=>(sd=(sd*16807)%2147483647)/2147483647)(seed*977+11),H=[];
-   for(let k=2;k<=4;k++)H.push([k,(.07/(k*.6))*(.6+rs()*.8),rs()*6.283]);
+   for(let k=2;k<=4;k++)H.push([k,(.03/(k*.6))*(.6+rs()*.8),rs()*6.283]);
    const R=S*(.17+rs()*.05),sq=.86+rs()*.14;
    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
     const dx=x-C,dy=(y-C)/sq,d=Math.hypot(dx,dy),th=Math.atan2(dy,dx);let A=1;for(const [k,am,ph] of H)A+=am*Math.sin(k*th+ph);
     const t=d/(R*A),dens=vn(x*.07,y*.07,seed)*.55+vn(x*.16,y*.16,seed+7)*.3+vn(x*.34,y*.34,seed+13)*.15,
      es=soft?.85:.5,base=1-ss(1-es,1+es*.35,t),hair=vn(x*.22,y*.22,seed+29);
-    let al=base*(t>.5?.35+.9*hair:1)*(.5+.75*dens);al=Math.max(0,Math.min(1,al));
+    let al=base*(t>.5?.6+.5*hair:1)*(.5+.75*dens);al=Math.max(0,Math.min(1,al));
     const lit=Math.max(0,Math.min(1,.5*dens+.5*(1-(dy/R+1)/2))),m=.5+.5*lit,o=(y*S+x)*4;
     im.data[o]=196+(255-196)*m;im.data[o+1]=212+(255-212)*m;im.data[o+2]=236+(255-236)*m;im.data[o+3]=al*255}
    g.putImageData(im,0,0);return c};
@@ -884,7 +884,7 @@ const FX=(()=>{
    if(p.y>(floorY<1e8?floorY:H+10)){p.y=R(-30,-5);p.x=R(-30,W+30)}if(p.x<-40)p.x=W+30;if(p.x>W+40)p.x=-30;
    const sz=.75+.45*I;
    if(p.z<.3){const s=p.r*2*1.5*sz;ctx.globalAlpha=.34+.5*p.z;ctx.drawImage(flake,p.x-s/2,p.y-s/2,s,s)}
-   else{const near=p.z>.78,s=p.r*2*(near?5:3.2)*sz*(.85+.3*Math.sin(p.ph)),c=Math.cos(p.rot),n=Math.sin(p.rot),sq=.8+.2*Math.abs(Math.sin(t*.5*p.sw+p.ph)),
+   else{const near=p.z>.78,s=p.r*2*(near?3.4:2.8)*sz*(.85+.3*Math.sin(p.ph)),c=Math.cos(p.rot),n=Math.sin(p.rot),sq=.8+.2*Math.abs(Math.sin(t*.5*p.sw+p.ph)),
      st_=near?1+Math.min(.25,p.v*.002):1;   // flou de mouvement : les flocons proches sont étirés dans le sens de la chute
     ctx.globalAlpha=near?.62:.5+.4*p.z;
     if(near)ctx.setTransform(dpr,0,0,dpr*st_,dpr*p.x,dpr*p.y);else ctx.setTransform(dpr*c,dpr*n*sq,-dpr*n,dpr*c*sq,dpr*p.x,dpr*p.y);
