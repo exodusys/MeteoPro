@@ -159,7 +159,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
   </div>
   <div class="card" style="margin-top:14px"><div class="ct"><span data-ci="sunrise"></span> Trajet du soleil</div><div class="sun"><svg viewBox="0 0 300 90" id="sunSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="rise"></span><span id="dayLen" style="color:var(--mut)"></span><span id="set"></span></div></div>
   <div class="card"><div class="ct"><span data-ci="moon"></span> Trajet de la lune</div><div class="sun"><svg viewBox="0 0 300 90" id="moonSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="mrise"></span><span id="mLen" style="color:var(--mut)"></span><span id="mset"></span></div></div>
-  <div class="card"><div class="ct"><span data-ci="moon"></span> Lune</div><div style="display:flex;align-items:center;gap:16px"><div style="font-size:48px" id="moonI"></div><div><div style="font-weight:600" id="moonN"></div><div class="sub" id="moonS"></div></div></div></div>
+  <div class="card"><div class="ct"><span data-ci="moon"></span> Lune</div><div style="display:flex;align-items:center;gap:16px"><div style="font-size:40px" id="moonI"></div><div><div style="font-weight:600" id="moonN"></div><div class="sub" id="moonS"></div></div></div></div>
   <div class="note">Données météo : <a href="https://api.met.no/doc/License" target="_blank" rel="noopener">MET Norway</a></div>
 </section>
 
@@ -1338,7 +1338,7 @@ function render(){
  // lune (calcul local)
  const mo=moonInfo(now,C.lat,C.lon),ph=mo.ph,fr=mo.frac,wax=ph<.5,mi=fr<.01?0:fr>.99?4:Math.abs(fr-.5)<.06?(wax?2:6):fr<.5?(wax?1:7):(wax?3:5);
  const MN=[["🌑","Nouvelle lune"],["🌒","Premier croissant"],["🌓","Premier quartier"],["🌔","Gibbeuse croissante"],["🌕","Pleine lune"],["🌖","Gibbeuse décroissante"],["🌗","Dernier quartier"],["🌘","Dernier croissant"]];
- try{const mc=FX.moonCard(ph,mo.ang,mo.para,80);$("moonI").textContent="";$("moonI").style.transform="";$("moonI").appendChild(mc)}catch(e){$("moonI").textContent=MN[mi][0];$("moonI").style.transform=C.lat<0?"scaleX(-1)":""}$("moonN").textContent=MN[mi][1];const prevF=fullMoon(now,-1,C.lat,C.lon),nextF=fullMoon(now,1,C.lat,C.lon);
+ try{const mc=FX.moonCard(ph,mo.ang,mo.para,68);$("moonI").textContent="";$("moonI").style.transform="";$("moonI").appendChild(mc)}catch(e){$("moonI").textContent=MN[mi][0];$("moonI").style.transform=C.lat<0?"scaleX(-1)":""}$("moonN").textContent=MN[mi][1];const prevF=fullMoon(now,-1,C.lat,C.lon),nextF=fullMoon(now,1,C.lat,C.lon);
  const fmM=(t,C,n)=>{if(!t)return"";const dl=parts(t,C.tz),dn=parts(n,C.tz),dk=Math.round((Date.UTC(dl.y,dl.mo-1,dl.d)-Date.UTC(dn.y,dn.mo-1,dn.d))/864e5),
   lbl=dk==0?"aujourd'hui":dk==-1?"hier":dk==1?"demain":(dk<0?"il y a "+(-dk)+" j":"dans "+dk+" j"),dt=new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",timeZone:C.tz}).format(t);
   return (t<n?"Dernière pleine lune : ":"Prochaine pleine lune : ")+lbl+" ("+dt+", "+fmtTs(t,C)+")"};
