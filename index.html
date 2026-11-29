@@ -644,7 +644,7 @@ const FX=(()=>{
   if(st.sunF==null)return;
   const f=st.sunF,el=Math.sin(f*Math.PI),x=W*(.14+.72*f),y=H*(.20-.085*el);
   let v=1-st.cl/100*.5;if(PRECIP.includes(st.c)||st.c=="fog")v*=.32;if(v<.03)return;
-  sunPos=[x,y];v*=1-.62*sunOcc;v*=1-.25*Math.max(0,1-st.cl/60)*(PRECIP.includes(st.c)||st.c=="fog"?0:1);   // temps ensoleillé : soleil un peu moins lumineux
+  sunPos=[x,y];v*=1-.62*sunOcc;v*=1-.45*Math.max(0,1-st.cl/60)*(PRECIP.includes(st.c)||st.c=="fog"?0:1);   // temps ensoleillé : soleil un peu moins lumineux
   
   A.push([x,y,Math.min(27,W*.068)*2.1+10]);
   const sc=1,warm=1-Math.pow(el,.5),cr=255,cg=Math.round(238-66*warm),cb=Math.round(180-90*warm),col=`${cr},${cg},${cb}`;
@@ -988,6 +988,7 @@ const FX=(()=>{
   ctx=ctx0;
   drawFog(t,rI,sI);
   drawCardFx(dt,t,rI,sI);
+  shiftHero(dt);
   drawBand();
  }
 
@@ -1010,6 +1011,17 @@ const FX=(()=>{
 
  /* estompe les animations derrière les textes (ville, date, température, condition, max/min) pour qu'ils ressortent */
  let DR=[],drT=-9;
+ /* texte central : s'écarte doucement vers le bas quand le soleil ou la lune passe derrière lui */
+ let heroDy=0;
+ function shiftHero(dt){
+  const tv=document.getElementById("v-today"),hero=tv&&tv.querySelector(".hero"),tt=hero&&hero.querySelector(".t");
+  if(!tt||!tv.classList.contains("on")){heroDy=0;return}
+  const sy=window.scrollY||0,r=tt.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(tt);const b=g.getBoundingClientRect(),L=(b.width>4?b.left:r.left),R_=(b.width>4?b.right:r.right),
+   top=r.top+sy-heroDy,bot=r.bottom+sy-heroDy;
+  let hit=false;for(const [x,y,rad] of A){const m=heroDy>8?.9:.55;if(x>L-rad*m&&x<R_+rad*m&&y>top-rad*m&&y<bot+rad*.3)hit=true}
+  const target=hit?46:0;heroDy+=(target-heroDy)*Math.min(1,dt*2.2);if(Math.abs(target-heroDy)<.2)heroDy=target;
+  hero.style.transform=heroDy?`translateY(${heroDy.toFixed(1)}px)`:"";
+ }
  function textRects(t){
   if(t-drT<.3)return DR;drT=t;DR=[];
   const tv=document.getElementById("v-today");if(!tv||!tv.classList.contains("on"))return DR;
