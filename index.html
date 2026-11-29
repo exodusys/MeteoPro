@@ -873,8 +873,8 @@ const FX=(()=>{
    g.putImageData(im,0,0);return c};
   const o={sharp:[],soft:[]};for(let k=0;k<12;k++){o.sharp.push(mk(k+4,false));o.soft.push(mk(k+40,true))}return o})();
  function drawSnow(dt,t,I){
-  const area=W*H/(390*844),N=Math.round((50+I*270)*area*q);
-  while(snow.length<N){const z=Math.random();snow.push({x:R(-30,W+30),y:R(-20,H),z,r:1+z*3.2,ph:R(0,PI2),v:(26+z*72)*R(.8,1.2),sw:R(.4,1.2),k:Math.floor(Math.random()*12),rot:R(0,PI2),sp:R(-.8,.8),f2:R(.7,1.9),ph2:R(0,PI2)})}
+  const area=W*H/(390*844),N=Math.round((50+I*270)*1.4*area*q);
+  while(snow.length<N){const z=Math.random()<.45?Math.random()*.3:Math.random();snow.push({x:R(-30,W+30),y:R(-20,H),z,r:1+z*3.2,ph:R(0,PI2),v:(26+z*72)*R(.8,1.2),sw:R(.4,1.2),k:Math.floor(Math.random()*12),rot:R(0,PI2),sp:R(-.8,.8),f2:R(.7,1.9),ph2:R(0,PI2)})}
   if(snow.length>N)snow.length=N;
   const wx=eastX()*Math.min(st.wind,50)*2.2;
   for(const p of snow){
