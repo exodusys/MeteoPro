@@ -1063,7 +1063,7 @@ const FX=(()=>{
   ctxC.setTransform(dpr,0,0,dpr,0,0);ctxC.clearRect(0,0,r.width+16,r.height>0?CAPY+cRad+20:0);
   if(sI>.03)acc=Math.min(1,Math.max(acc,.04)+dt*sI/100);else acc=Math.max(0,acc-dt/80);
   if(acc>.01){
-   const hm=4+17*acc,step=3,pts=[],L=CAPX,Rr=CAPX+r.width,top=CAPY;
+   const hm=3+8.5*acc,step=3,pts=[],L=CAPX,Rr=CAPX+r.width,top=CAPY;
    for(let x=L+1;x<=Rr-1;x+=step){
     const ey=edgeY(x,L,Rr,top),d=Math.min(x-L,Rr-x),tp=Math.min(1,.25+d/(cRad*1.4)),
      n=.5+.5*(.55*Math.sin(x*.043+1.3)+.3*Math.sin(x*.117+.4)+.15*Math.sin(x*.29+2.1)),
@@ -1094,10 +1094,10 @@ const FX=(()=>{
   ctx=ctx4;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   if(rI<=0){rain.length=0;spl.length=0}if(sI<=0){snow.length=0;clump.length=0;puff.length=0}
   {measureFloor(t);if(rI>0){drawRain(dt,rI);drawSplash(dt,rI)}
-   if(sI>0)drawSnow(dt,t,sI);if(sI>0)drawClumps(dt);drawStorm(t);dimText(ctx4,t,.55)}
+   if(sI>0)drawSnow(dt,t,sI);drawStorm(t);dimText(ctx4,t,.55)}
   ctx=ctx0;
   drawFog(t,rI,sI);
-  drawCardFx(dt,t,rI,sI);drawTempSnow();
+  drawCardFx(dt,t,rI,sI);
   shiftHero(dt);
   drawBand();
  }
