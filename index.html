@@ -646,7 +646,7 @@ const FX=(()=>{
   let v=1-st.cl/100*.5;if(PRECIP.includes(st.c)||st.c=="fog")v*=.32;if(v<.03)return;
   sunPos=[x,y];v*=1-.62*sunOcc;
   A.push([x,y,Math.min(27,W*.068)*2.1+10]);
-  const sc=1,warm=1-Math.pow(el,.5),cr=255,cg=Math.round(226-60*warm),cb=Math.round(150-60*warm),col=`${cr},${cg},${cb}`;
+  const sc=1,warm=1-Math.pow(el,.5),cr=255,cg=Math.round(236-60*warm),cb=Math.round(180-60*warm),col=`${cr},${cg},${cb}`;
   LATE.push(()=>{
   /* 1. voile de lumière : le ciel proche du soleil est délavé, presque blanc */
   const R1=Math.max(W,H)*.58,g=ctx.createRadialGradient(x,y,0,x,y,R1);
@@ -668,11 +668,11 @@ const FX=(()=>{
   });
   /* 4. disque blanc éclatant, forme irrégulière qui scintille, bords flous */
   const rc=Math.min(27,W*.068);
-  const c2=ctx.createRadialGradient(x,y,0,x,y,rc*4.6);c2.addColorStop(0,`rgba(255,247,190,${.95*v})`);c2.addColorStop(.22,`rgba(255,235,140,${Math.min(.85,.7*v*sc)})`);c2.addColorStop(.55,`rgba(${col},${.22*v})`);c2.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=c2;ctx.fillRect(x-rc*4.6,y-rc*4.6,rc*9.2,rc*9.2);
+  const c2=ctx.createRadialGradient(x,y,0,x,y,rc*4.6);c2.addColorStop(0,`rgba(255,245,165,${.95*v})`);c2.addColorStop(.22,`rgba(255,233,120,${Math.min(.85,.7*v*sc)})`);c2.addColorStop(.55,`rgba(${col},${.22*v})`);c2.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=c2;ctx.fillRect(x-rc*4.6,y-rc*4.6,rc*9.2,rc*9.2);
   /* noyau : plusieurs taches blanches floues qui se déplacent légèrement → forme irrégulière et douce, qui scintille */
   for(let q=0;q<8;q++){
    const an=q*.785+Math.sin(q*3.1)*.5,dd=q?rc*.3:0,rr=rc*(q?.62:.95)*1.5,px=x+Math.cos(an)*dd,py=y+Math.sin(an)*dd,gr=ctx.createRadialGradient(px,py,0,px,py,rr);
-   gr.addColorStop(0,`rgba(255,243,155,${v})`);gr.addColorStop(.5,`rgba(255,232,115,${.8*v})`);gr.addColorStop(1,"rgba(255,217,80,0)");ctx.fillStyle=gr;ctx.fillRect(px-rr,py-rr,rr*2,rr*2);
+   gr.addColorStop(0,`rgba(255,240,125,${v})`);gr.addColorStop(.5,`rgba(255,228,90,${.8*v})`);gr.addColorStop(1,"rgba(255,212,55,0)");ctx.fillStyle=gr;ctx.fillRect(px-rr,py-rr,rr*2,rr*2);
   }
  }
  /* ---------- cirrus : fins filaments translucides, légère dérive ---------- */
