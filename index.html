@@ -646,7 +646,7 @@ const FX=(()=>{
   let v=1-st.cl/100*.5;if(PRECIP.includes(st.c)||st.c=="fog")v*=.32;if(v<.03)return;
   sunPos=[x,y];v*=1-.62*sunOcc;
   A.push([x,y,Math.min(27,W*.068)*2.1+10]);
-  const sc=1,warm=1-Math.pow(el,.5),cr=255,cg=Math.round(244-72*warm),cb=Math.round(214-124*warm),col=`${cr},${cg},${cb}`;
+  const sc=1,warm=1-Math.pow(el,.5),cr=255,cg=Math.round(226-60*warm),cb=Math.round(150-60*warm),col=`${cr},${cg},${cb}`;
   LATE.push(()=>{
   /* 1. voile de lumière : le ciel proche du soleil est délavé, presque blanc */
   const R1=Math.max(W,H)*.58,g=ctx.createRadialGradient(x,y,0,x,y,R1);
@@ -668,11 +668,11 @@ const FX=(()=>{
   });
   /* 4. disque blanc éclatant, forme irrégulière qui scintille, bords flous */
   const rc=Math.min(27,W*.068);
-  const c2=ctx.createRadialGradient(x,y,0,x,y,rc*4.6);c2.addColorStop(0,`rgba(255,255,255,${.95*v})`);c2.addColorStop(.22,`rgba(255,252,240,${Math.min(.85,.7*v*sc)})`);c2.addColorStop(.55,`rgba(${col},${.22*v})`);c2.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=c2;ctx.fillRect(x-rc*4.6,y-rc*4.6,rc*9.2,rc*9.2);
+  const c2=ctx.createRadialGradient(x,y,0,x,y,rc*4.6);c2.addColorStop(0,`rgba(255,250,225,${.95*v})`);c2.addColorStop(.22,`rgba(255,240,175,${Math.min(.85,.7*v*sc)})`);c2.addColorStop(.55,`rgba(${col},${.22*v})`);c2.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=c2;ctx.fillRect(x-rc*4.6,y-rc*4.6,rc*9.2,rc*9.2);
   /* noyau : plusieurs taches blanches floues qui se déplacent légèrement → forme irrégulière et douce, qui scintille */
   for(let q=0;q<8;q++){
    const an=q*.785+Math.sin(q*3.1)*.5,dd=q?rc*.3:0,rr=rc*(q?.62:.95)*1.5,px=x+Math.cos(an)*dd,py=y+Math.sin(an)*dd,gr=ctx.createRadialGradient(px,py,0,px,py,rr);
-   gr.addColorStop(0,`rgba(255,255,253,${v})`);gr.addColorStop(.5,`rgba(255,254,248,${.8*v})`);gr.addColorStop(1,"rgba(255,248,232,0)");ctx.fillStyle=gr;ctx.fillRect(px-rr,py-rr,rr*2,rr*2);
+   gr.addColorStop(0,`rgba(255,247,205,${v})`);gr.addColorStop(.5,`rgba(255,238,160,${.8*v})`);gr.addColorStop(1,"rgba(255,226,120,0)");ctx.fillStyle=gr;ctx.fillRect(px-rr,py-rr,rr*2,rr*2);
   }
  }
  /* ---------- cirrus : fins filaments translucides, légère dérive ---------- */
@@ -1203,7 +1203,7 @@ function render(){
  // soleil
  if(sun.rise&&sun.set){
   const f=Math.max(0,Math.min(1,(now-sun.rise)/(sun.set-sun.rise))),x=20+f*260,y=80-Math.sin(f*Math.PI)*65,out=now<sun.rise||now>sun.set;
-  $("sunSvg").innerHTML=`<defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd60a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="80" x2="300" y2="80" stroke="currentColor" stroke-opacity=".25"/><path d="M20 80 Q150 -50 280 80" fill="url(#sg)" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="8" fill="#ffe01a" opacity="${out?.6:1}" style="filter:drop-shadow(0 0 9px #ffd60a)"/>`;
+  $("sunSvg").innerHTML=`<defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd60a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="80" x2="300" y2="80" stroke="currentColor" stroke-opacity=".25"/><path d="M20 80 Q150 -50 280 80" fill="url(#sg)" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="8" fill="#ffd60a" opacity="${out?.35:1}" style="filter:drop-shadow(0 0 8px #ffd60a)"/>`;
   $("rise").textContent="↑ "+fmtTs(sun.rise,C);$("set").textContent="↓ "+fmtTs(sun.set,C);
   const dl=Math.round((sun.set-sun.rise)/6e4);$("dayLen").textContent=Math.floor(dl/60)+" h "+(dl%60)+" min de jour";
  }else{$("sunSvg").innerHTML="";$("rise").textContent="↑ —";$("set").textContent="↓ —";$("dayLen").textContent="";}
