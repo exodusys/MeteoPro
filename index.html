@@ -861,12 +861,12 @@ const FX=(()=>{
   const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
   const mk=(seed,soft)=>{
    const S=96,C=S/2,c=off(S,S),g=c.getContext("2d"),im=g.createImageData(S,S),rs=(sd=>()=>(sd=(sd*16807)%2147483647)/2147483647)(seed*977+11),H=[];
-   for(let k=2;k<=9;k++)H.push([k,(.13/(k*.55))*(.6+rs()*.8),rs()*6.283]);
-   const R=S*(.17+rs()*.05),sq=.72+rs()*.28;
+   for(let k=2;k<=4;k++)H.push([k,(.07/(k*.6))*(.6+rs()*.8),rs()*6.283]);
+   const R=S*(.17+rs()*.05),sq=.86+rs()*.14;
    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
     const dx=x-C,dy=(y-C)/sq,d=Math.hypot(dx,dy),th=Math.atan2(dy,dx);let A=1;for(const [k,am,ph] of H)A+=am*Math.sin(k*th+ph);
     const t=d/(R*A),dens=vn(x*.07,y*.07,seed)*.55+vn(x*.16,y*.16,seed+7)*.3+vn(x*.34,y*.34,seed+13)*.15,
-     es=soft?.7:.3,base=1-ss(1-es,1+es*.35,t),hair=vn(x*.5,y*.5,seed+29);
+     es=soft?.85:.5,base=1-ss(1-es,1+es*.35,t),hair=vn(x*.22,y*.22,seed+29);
     let al=base*(t>.5?.35+.9*hair:1)*(.5+.75*dens);al=Math.max(0,Math.min(1,al));
     const lit=Math.max(0,Math.min(1,.5*dens+.5*(1-(dy/R+1)/2))),m=.5+.5*lit,o=(y*S+x)*4;
     im.data[o]=196+(255-196)*m;im.data[o+1]=212+(255-212)*m;im.data[o+2]=236+(255-236)*m;im.data[o+3]=al*255}
