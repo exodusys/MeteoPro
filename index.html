@@ -40,7 +40,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .icbtn{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;width:38px;height:38px;display:grid;place-items:center;cursor:pointer}
 .hero{text-align:center;padding:18px 0 22px}
 .hero .ico{font-size:84px;line-height:1;filter:drop-shadow(0 8px 24px rgba(0,0,0,.3))}
-.hero .t{font-size:96px;font-weight:200;letter-spacing:-4px;line-height:1}
+.hero .t{font-size:96px;font-weight:200;letter-spacing:-4px;line-height:1;position:relative}.hero .t .dg{position:absolute;white-space:nowrap}
 .hero .c{font-size:18px;font-weight:500;margin-top:4px}
 .hero .hl{color:var(--mut);font-size:14px;margin-top:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 6px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
@@ -968,14 +968,14 @@ const FX=(()=>{
   if(!tCv){tCv=document.createElement("canvas");tCx=tCv.getContext("2d");tCv.style.cssText="position:absolute;left:0;top:-"+T_UP+"px;pointer-events:none;z-index:3"}
   if(acc<=.01||!tv.classList.contains("on")||!tt.offsetWidth){tGeo.ok=false;if(tCv.parentNode===tt)tCx.clearRect(0,0,tCv.width,tCv.height);return}
   if(tCv.parentNode!==tt){if(getComputedStyle(tt).position==="static")tt.style.position="relative";tt.appendChild(tCv);tKey=""}
-  const tn=[...tt.childNodes].find(n=>n.nodeType===3);if(!tn||!tn.data)return;
-  const cs=getComputedStyle(tt),fs=parseFloat(cs.fontSize)||96,tr=tt.getBoundingClientRect(),key=tn.data+"|"+cs.fontWeight+"|"+fs+"|"+cs.fontFamily+"|"+Math.round(tr.width)+"|"+dpr;
+  const tns=[];{const w=document.createTreeWalker(tt,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(n.data)tns.push(n)}if(!tns.length)return;const tdata=tns.map(n=>n.data).join("");
+  const cs=getComputedStyle(tt),fs=parseFloat(cs.fontSize)||96,tr=tt.getBoundingClientRect(),key=tdata+"|"+cs.fontWeight+"|"+fs+"|"+cs.fontFamily+"|"+Math.round(tr.width)+"|"+dpr;
   if(key!==tKey){
    tKey=key;tW=Math.max(1,Math.round(tr.width));tH=Math.max(1,Math.round(tr.height));
    const off=document.createElement("canvas");off.width=tW;off.height=tH;const g=off.getContext("2d");
    g.font=cs.fontWeight+" "+fs+"px "+cs.fontFamily;g.fillStyle="#000";g.textBaseline="alphabetic";
    const asc=g.measureText("H").fontBoundingBoxAscent||fs*.97;
-   for(let i=0;i<tn.data.length;i++){const rg=document.createRange();rg.setStart(tn,i);rg.setEnd(tn,i+1);const rc=rg.getBoundingClientRect();if(rc.width<1)continue;g.fillText(tn.data[i],rc.left-tr.left,rc.top-tr.top+asc)}
+   for(const tn of tns)for(let i=0;i<tn.data.length;i++){const rg=document.createRange();rg.setStart(tn,i);rg.setEnd(tn,i+1);const rc=rg.getBoundingClientRect();if(rc.width<1)continue;g.fillText(tn.data[i],rc.left-tr.left,rc.top-tr.top+asc)}
    const d=g.getImageData(0,0,tW,tH).data;tProf=new Float32Array(tW).fill(-1);
    for(let x=0;x<tW;x++)for(let y=0;y<tH;y++)if(d[(y*tW+x)*4+3]>70){tProf[x]=y;break}
    tCv.width=Math.round(tW*dpr);tCv.height=Math.round((tH+T_UP)*dpr);tCv.style.width=tW+"px";tCv.style.height=(tH+T_UP)+"px";
@@ -1307,7 +1307,7 @@ function render(){
  if(document.body.classList.contains("nofade"))requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove("nofade")));
  setCityName(C);
  $("dateStr").textContent=DAYSL[wd(np)]+" "+np.d+" "+MONTHS[np.mo-1]+" · "+fmtHM(np.H,np.mi);
- $("hIco").innerHTML=ico(cur.c,cur.n);$("hT").textContent=T(cur.t)+"°";$("hC").textContent=cur.n&&cur.c=="clear"?"Ciel dégagé":COND[cur.c][0];
+ $("hIco").innerHTML=ico(cur.c,cur.n);$("hT").innerHTML=T(cur.t)+'<span class="dg">°</span>';$("hC").textContent=cur.n&&cur.c=="clear"?"Ciel dégagé":COND[cur.c][0];
  $("hHL").textContent="Max "+T(days[0].hi)+"° · Min "+T(days[0].lo)+"°";
  // alerte (indicative, calculée à partir des prévisions)
  const bad=days.slice(0,3).find(d=>d.alert),ab=$("alertBox");
