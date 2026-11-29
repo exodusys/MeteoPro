@@ -961,6 +961,70 @@ const FX=(()=>{
   const w=Math.round(r.width+16),h=30+cRad+20;
   if(cvCW!==w||cvCD!==dpr){cvCW=w;cvCD=dpr;cvC.width=Math.round(w*dpr);cvC.height=Math.round(h*dpr);cvC.style.width=w+"px";cvC.style.height=h+"px"}
  }
+ /* ---------- neige accumulée sur le chiffre de température et le rond ° : profil du dessus des glyphes relevé une fois, canvas enfant de #hT (suit le défilement/décalage sans retard) ---------- */
+ let tCv=null,tCx=null,tKey="",tProf=null,tW=0,tH=0,tGeo={ok:false},tShed=new Float32Array(32).fill(1),clump=[],puff=[],clAcc=0;const T_UP=34;
+ function drawTempSnow(){
+  const tt=document.getElementById("hT"),tv=document.getElementById("v-today");if(!tt||!tv)return;
+  if(!tCv){tCv=document.createElement("canvas");tCx=tCv.getContext("2d");tCv.style.cssText="position:absolute;left:0;top:-"+T_UP+"px;pointer-events:none;z-index:3"}
+  if(acc<=.01||!tv.classList.contains("on")||!tt.offsetWidth){tGeo.ok=false;if(tCv.parentNode===tt)tCx.clearRect(0,0,tCv.width,tCv.height);return}
+  if(tCv.parentNode!==tt){if(getComputedStyle(tt).position==="static")tt.style.position="relative";tt.appendChild(tCv);tKey=""}
+  const tn=[...tt.childNodes].find(n=>n.nodeType===3);if(!tn||!tn.data)return;
+  const cs=getComputedStyle(tt),fs=parseFloat(cs.fontSize)||96,tr=tt.getBoundingClientRect(),key=tn.data+"|"+cs.fontWeight+"|"+fs+"|"+cs.fontFamily+"|"+Math.round(tr.width)+"|"+dpr;
+  if(key!==tKey){
+   tKey=key;tW=Math.max(1,Math.round(tr.width));tH=Math.max(1,Math.round(tr.height));
+   const off=document.createElement("canvas");off.width=tW;off.height=tH;const g=off.getContext("2d");
+   g.font=cs.fontWeight+" "+fs+"px "+cs.fontFamily;g.fillStyle="#000";g.textBaseline="alphabetic";
+   const asc=g.measureText("H").fontBoundingBoxAscent||fs*.97;
+   for(let i=0;i<tn.data.length;i++){const rg=document.createRange();rg.setStart(tn,i);rg.setEnd(tn,i+1);const rc=rg.getBoundingClientRect();if(rc.width<1)continue;g.fillText(tn.data[i],rc.left-tr.left,rc.top-tr.top+asc)}
+   const d=g.getImageData(0,0,tW,tH).data;tProf=new Float32Array(tW).fill(-1);
+   for(let x=0;x<tW;x++)for(let y=0;y<tH;y++)if(d[(y*tW+x)*4+3]>70){tProf[x]=y;break}
+   tCv.width=Math.round(tW*dpr);tCv.height=Math.round((tH+T_UP)*dpr);tCv.style.width=tW+"px";tCv.style.height=(tH+T_UP)+"px";
+  }
+  const c=tCx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,tW,tH+T_UP);
+  const hm=(1.2+4.6*acc)*fs/96,P=tProf;let x=0;
+  tGeo={l:tr.left,t:tr.top,P,W:tW,ok:true};
+  for(let k=0;k<tShed.length;k++)tShed[k]=Math.min(1,tShed[k]+.0035*60*(1/60)*3);
+  while(x<tW){
+   if(P[x]<0){x++;continue}
+   let e=x;while(e+1<tW&&P[e+1]>=0&&Math.abs(P[e+1]-P[e])<14)e++;
+   if(e-x>=4){
+    const pts=[];
+    for(let i=x;i<=e;i+=2){
+     const a=P[Math.max(x,i-3)],b=P[Math.min(e,i+3)],sl=Math.abs(b-a)/6,fl=Math.max(0,1-sl*.95),
+      n=.5+.5*(.6*Math.sin(i*.19+1.3)+.4*Math.sin(i*.47+.6)),tp=Math.min(1,(Math.min(i-x,e-i)+2)/7);
+      pts.push([i,P[i]+T_UP,hm*(.5+.5*n)*fl*tp*tShed[Math.min(tShed.length-1,(i/16)|0)]])}
+    c.beginPath();c.moveTo(pts[0][0],pts[0][1]+1);
+    for(const q of pts)c.lineTo(q[0],q[1]-q[2]);
+    for(let i=pts.length-1;i>=0;i--)c.lineTo(pts[i][0],pts[i][1]+1.2);
+    c.closePath();
+    const gr=c.createLinearGradient(0,T_UP-hm-8,0,T_UP+hm);gr.addColorStop(0,"rgba(255,255,255,.98)");gr.addColorStop(1,"rgba(214,226,244,.96)");
+    c.fillStyle=gr;c.fill();
+    c.strokeStyle="rgba(140,165,200,.45)";c.lineWidth=.6;c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]-q[2]):c.moveTo(q[0],q[1]-q[2]));c.stroke();
+   }
+   x=e+1;
+  }
+ }
+ // grumeaux de neige qui glissent du texte et tombent sur la dalle (monde cv4 = coordonnées page)
+ function drawClumps(dt){
+  if(tGeo.ok&&acc>.3){
+   clAcc+=dt*(acc-.3)*1.1;
+   while(clAcc>=1&&clump.length<14){
+    clAcc--;const G=tGeo,sy=window.scrollY||0;let x=0,tries=0;
+    do{x=(Math.random()*G.W)|0;tries++}while(G.P[x]<0&&tries<30);
+    if(G.P[x]<0)break;
+    const bin=Math.min(tShed.length-1,(x/16)|0);if(tShed[bin]<.6)continue;
+    tShed[bin]=.25;if(bin>0)tShed[bin-1]=Math.min(tShed[bin-1],.5);if(bin<tShed.length-1)tShed[bin+1]=Math.min(tShed[bin+1],.5);
+    clump.push({x:G.l+x,y:G.t+sy+G.P[x]-2,vy:R(10,40),vx:R(-8,8),r:R(1.6,3.2),l:1})
+   }
+   if(clAcc>2)clAcc=0;
+  }
+  const fy=floorY<1e8?floorY:H+30;
+  for(let i=clump.length-1;i>=0;i--){const p=clump[i];p.vy+=520*dt;p.y+=p.vy*dt;p.x+=p.vx*dt;
+   if(p.y>=fy){if(floorY<1e8){acc=Math.min(1,acc+.006);for(let k=0;k<5;k++)puff.push({x:p.x,y:fy-1,vx:R(-1,1)*40,vy:-R(30,80),l:R(.25,.45),r:R(.8,1.5)})}clump.splice(i,1);continue}
+   const s2=p.r*3.2;ctx.globalAlpha=.92;ctx.drawImage(dotS,p.x-s2/2,p.y-s2/2,s2,s2)}
+  for(let i=puff.length-1;i>=0;i--){const p=puff[i];p.l-=dt;if(p.l<=0){puff.splice(i,1);continue}p.vy+=420*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const s2=p.r*3.2;ctx.globalAlpha=Math.min(1,p.l/.2)*.8;ctx.drawImage(dotS,p.x-s2/2,p.y-s2/2,s2,s2)}
+  ctx.globalAlpha=1;
+ }
  function drawCardFx(dt,t,rI,sI){
   ctx2.setTransform(dpr,0,0,dpr,0,0);ctx2.clearRect(0,0,W,H);
   const r=cardRect();if(!r||r.bottom<0||r.top>H-10){if(cvC&&ctxC)ctxC.clearRect(0,0,cvC.width,cvC.height);return}
@@ -997,9 +1061,9 @@ const FX=(()=>{
   // --- neige accumulée : canvas enfant de la dalle → suit exactement le bord pendant le défilement (aucun décalage JS)
   const CAPX=8,CAPY=30;ensureCap(r);
   ctxC.setTransform(dpr,0,0,dpr,0,0);ctxC.clearRect(0,0,r.width+16,r.height>0?CAPY+cRad+20:0);
-  if(sI>.03)acc=Math.min(1,Math.max(acc,.04)+dt*sI/140);else acc=Math.max(0,acc-dt/80);
+  if(sI>.03)acc=Math.min(1,Math.max(acc,.04)+dt*sI/100);else acc=Math.max(0,acc-dt/80);
   if(acc>.01){
-   const hm=2.5+10.5*acc,step=3,pts=[],L=CAPX,Rr=CAPX+r.width,top=CAPY;
+   const hm=4+17*acc,step=3,pts=[],L=CAPX,Rr=CAPX+r.width,top=CAPY;
    for(let x=L+1;x<=Rr-1;x+=step){
     const ey=edgeY(x,L,Rr,top),d=Math.min(x-L,Rr-x),tp=Math.min(1,.25+d/(cRad*1.4)),
      n=.5+.5*(.55*Math.sin(x*.043+1.3)+.3*Math.sin(x*.117+.4)+.15*Math.sin(x*.29+2.1)),
@@ -1028,12 +1092,12 @@ const FX=(()=>{
   ctx=ctx0;
   // pluie, neige, grêle, éclairs : canvas séparé qui défile avec la page, comme le soleil et les nuages
   ctx=ctx4;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  if(rI<=0){rain.length=0;spl.length=0}if(sI<=0)snow.length=0;
+  if(rI<=0){rain.length=0;spl.length=0}if(sI<=0){snow.length=0;clump.length=0;puff.length=0}
   {measureFloor(t);if(rI>0){drawRain(dt,rI);drawSplash(dt,rI)}
-   if(sI>0)drawSnow(dt,t,sI);drawStorm(t);dimText(ctx4,t,.55)}
+   if(sI>0)drawSnow(dt,t,sI);if(sI>0)drawClumps(dt);drawStorm(t);dimText(ctx4,t,.55)}
   ctx=ctx0;
   drawFog(t,rI,sI);
-  drawCardFx(dt,t,rI,sI);
+  drawCardFx(dt,t,rI,sI);drawTempSnow();
   shiftHero(dt);
   drawBand();
  }
