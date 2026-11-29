@@ -861,8 +861,8 @@ const FX=(()=>{
   const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
   const mk=(seed,soft)=>{
    const S=96,C=S/2,c=off(S,S),g=c.getContext("2d"),im=g.createImageData(S,S),rs=(sd=>()=>(sd=(sd*16807)%2147483647)/2147483647)(seed*977+11),H=[];
-   const kd=seed%4,amp=[.03,.03,.2,.07][kd];for(let k=2;k<=(kd==2?6:4);k++)H.push([k,(amp/(k*.6))*(.6+rs()*.8),rs()*6.283]);
-   const R=S*(.17+rs()*.05),sq=kd==1?.5+rs()*.15:kd==3?.7+rs()*.15:.85+.15*rs();
+   const kd=seed%4,amp=[.03,.03,.035,.04][kd];for(let k=2;k<=3;k++)H.push([k,(amp/(k*.6))*(.6+rs()*.8),rs()*6.283]);
+   const R=S*(.17+rs()*.05),sq=kd==1?.5+rs()*.15:kd==3?.7+rs()*.15:kd==2?.62+rs()*.12:.85+.15*rs();
    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
     const dx=x-C,dy=(y-C)/sq,d=Math.hypot(dx,dy),th=Math.atan2(dy,dx);let A=1;for(const [k,am,ph] of H)A+=am*Math.sin(k*th+ph);
     const t=d/(R*A),dens=vn(x*.07,y*.07,seed)*.55+vn(x*.16,y*.16,seed+7)*.3+vn(x*.34,y*.34,seed+13)*.15,
