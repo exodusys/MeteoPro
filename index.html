@@ -61,7 +61,7 @@ html[data-theme=light] .card{box-shadow:0 4px 18px rgba(11,26,58,.08),inset 0 1p
 .needle{position:absolute;left:50%;top:50%;width:4px;height:70px;margin:-35px 0 0 -2px;background:linear-gradient(#ff453a 50%,var(--txt) 50%);border-radius:2px;transition:transform 1s}
 .sun svg{width:100%;height:90px}
 .day{display:grid;grid-template-columns:62px 34px 40px 1fr 40px;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
-.day:last-child{border:0}.day .i{font-size:28px;text-align:center;line-height:1}.day .lo{color:var(--mut);text-align:right}
+.day .sub{grid-column:2/-1;display:none;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);margin-top:-4px;white-space:nowrap}.day.open .sub{display:flex}.day:last-child{border:0}.day .i{font-size:28px;text-align:center;line-height:1}.day .lo{color:var(--mut);text-align:right}
 .day .pp{font-size:11px;color:var(--acc)}
 .rng{height:5px;border-radius:3px;background:var(--track);position:relative}.rng i{position:absolute;height:100%;border-radius:3px;background:linear-gradient(90deg,#5ec8ff,#ffd60a,#ff9f0a)}
 .detail .hours{margin-top:10px}.detail .hr{min-width:62px;color:var(--txt)}.detail .hr .w{font-size:10px;color:var(--mut);margin-top:3px;white-space:nowrap}.detail .hr .i{margin:6px 0}.day.open{background:var(--track);border-radius:12px;margin:0 -8px;padding-left:8px;padding-right:8px}
@@ -146,7 +146,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
     <div class="hl" id="hHL"></div>
   </div>
   <div class="card alert" id="alertBox" style="display:none"></div>
-  <div class="card"><div class="ct"><span data-ci="clock"></span> Prévisions horaires</div><div class="seg" id="hrSeg"><button class="on" data-k="t">Températures</button><button data-k="p">Précipitations</button><button data-k="w">Vent</button></div><div class="hours" id="hours"></div></div>
+  <div class="card"><div class="ct"><span data-ci="clock"></span> Prévisions horaires</div><div class="hours" id="hours"></div></div>
   <div class="grid">
     <div class="card"><div class="ct"><span data-ci="thermo"></span> Ressenti</div><div class="big" id="feel"></div><div class="sub" id="feelS"></div></div>
     <div class="card"><div class="ct"><span data-ci="sun"></span> Indice UV</div><div class="big" id="uv"></div><div class="bar"><i id="uvI"></i></div><div class="sub" id="uvS"></div></div>
@@ -166,7 +166,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
 <!-- PRÉVISIONS -->
 <section class="view" id="v-fc">
   <h1 style="font-size:28px;font-weight:700;margin-bottom:14px">Prévisions</h1>
-  <div class="card"><div class="ct"><span data-ci="cal"></span> 10 jours</div><div class="seg" id="daySeg"><button class="on" data-k="t">Températures</button><button data-k="p">Précipitations</button><button data-k="w">Vent</button></div><div id="dayCap" style="font-size:11px;color:var(--mut);margin:-4px 0 6px;min-height:14px"></div><div id="days"></div></div>
+  <div class="card"><div class="ct"><span data-ci="cal"></span> 10 jours</div><div id="days"></div></div>
   <div class="card"><div class="ct"><span data-ci="chart"></span> Graphiques 48 h</div>
     <div class="seg" id="chartSeg"><button class="on" data-k="temp">Températures</button><button data-k="rain">Précipitations</button><button data-k="wind">Vent</button></div>
     <canvas id="chart" height="200"></canvas>
@@ -1191,14 +1191,8 @@ function render(){
   const M={storm:["Risque d'orages","Orages possibles, rafales jusqu'à "+W(bad.gust)+"."],wind:["Vent fort","Rafales jusqu'à "+W(bad.gust)+". Sécurisez les objets extérieurs."],snow:["Neige","Chutes de neige et routes glissantes. Prudence sur la route."],rain:["Fortes pluies","Cumul prévu d'environ "+bad.mm+" mm sur la journée."]}[bad.alert];
   ab.style.display="block";ab.innerHTML="<b>⚠️ "+M[0]+" · "+lab+"</b><span class='sub' style='color:var(--txt)'>"+M[1]+" Information indicative issue des prévisions, pas une vigilance officielle.</span>";
  }else ab.style.display="none";
- const hv=S.hv||"t";
- $("hours").innerHTML=hours.slice(0,24).map((h,i)=>{
-  const tm=`<div>${i?HR(h.H):"Maint."}</div>`;
-  if(hv=="p")return `<div class="hr ${i?"":"now"}" style="min-width:50px;white-space:nowrap">${tm}<div class="i">${ico(h.c,h.n)}</div><div style="font-weight:600">${h.mm>=.05?h.mm.toFixed(1)+" mm":"0 mm"}</div><div class="p" style="margin-top:3px">${h.pp!=null?h.pp+"%":""}</div></div>`;
-  if(hv=="w")return `<div class="hr ${i?"":"now"}" style="min-width:60px;white-space:nowrap">${tm}<div class="i" style="font-size:22px"><span style="display:inline-block;transform:rotate(${(h.dir??0)+180}deg)">↑</span></div><div style="font-weight:600">${W(h.w)}</div><div class="p" style="margin-top:3px;color:var(--mut)">raf. ${W(h.g).replace(/ .*/,"")}</div></div>`;
-  return `<div class="hr ${i?"":"now"}">${tm}<div class="i">${ico(h.c,h.n)}</div><div class="p">${h.pp!=null&&h.pp>=20?h.pp+"%":h.mm>=.2?h.mm.toFixed(1)+"mm":""}</div><div>${T(h.t)}°</div></div>`}).join("");
+ $("hours").innerHTML=hours.slice(0,24).map((h,i)=>`<div class="hr ${i?"":"now"}" style="min-width:56px;white-space:nowrap"><div>${i?HR(h.H):"Maint."}</div><div class="i">${ico(h.c,h.n)}</div><div style="font-weight:600;font-size:15px">${T(h.t)}°</div><div class="p" style="margin-top:8px;height:auto;font-size:11px">💧 ${h.mm>=.05?h.mm.toFixed(1):"0"} mm${h.pp!=null?`<br><span style="opacity:.8">${h.pp}%</span>`:""}</div><div style="margin-top:8px;font-size:12px"><span style="display:inline-block;transform:rotate(${(h.dir??0)+180}deg);font-size:15px;vertical-align:-1px">↑</span><br>${W(h.w).replace(/ .*/,"")}<div style="font-size:9px;color:var(--mut)">${W(1).replace(/^[\d.,]+ /,"")}</div></div></div>`).join("");
  $("hours").scrollLeft=0;
- document.querySelectorAll("#hrSeg button").forEach(b=>b.classList.toggle("on",b.dataset.k==hv));
  $("feel").textContent=T(cur.feel)+"°";
  $("feelS").textContent=cur.feel<cur.t-1?(cur.wind>10?"Le vent rend la sensation plus froide.":"Sensation plus fraîche que la température réelle."):cur.feel>cur.t+1?"L'humidité rend la sensation plus chaude.":"Proche de la température réelle.";
  $("uv").textContent=cur.uv==null?"–":cur.uv;$("uvI").style.left=Math.min(100,(cur.uv||0)/11*100)+"%";
@@ -1238,13 +1232,8 @@ function render(){
  // 10 jours
  const mn=Math.min(...days.map(d=>d.lo)),mx=Math.max(...days.map(d=>d.hi)),sp=Math.max(1,mx-mn);
  const slotH=x=>`<div class="hr"><div>${HR(x.H)}</div><div class="i">${ico(x.c,x.n)}</div><div style="font-weight:600">${T(x.t)}°</div><div class="p">${x.pp!=null&&x.pp>=20?x.pp+"%":""}</div><div class="w">${W(x.w)}</div><div class="w">💧 ${x.mm>=.1?x.mm.toFixed(1)+" mm":"–"}</div></div>`;
- const dv=S.dv||"t",mxMm=Math.max(1,...days.map(d=>d.mm)),mxW=Math.max(20,...days.map(d=>d.gust||d.wind));
- document.querySelectorAll("#daySeg button").forEach(b=>b.classList.toggle("on",b.dataset.k==dv));
- $("dayCap").textContent=dv=="p"?"Probabilité de pluie · cumul sur la journée":dv=="w"?"Vent maximal · rafales ("+W(1).replace(/^[\d.,]+ /,"")+")":"";
- const mid=d=>dv=="p"?`<div class="lo" style="color:var(--acc);font-size:13px">${d.pp!=null?d.pp+"%":"–"}</div><div class="rng"><i style="left:0;right:${100-Math.max(3,d.mm/mxMm*100)}%;background:linear-gradient(90deg,#5ec8ff,#2f7bff)"></i></div><div style="font-size:13px;white-space:nowrap">${d.mm>=.05?d.mm.toFixed(1):"0"} mm</div>`
-  :dv=="w"?`<div class="lo" style="font-size:13px;white-space:nowrap">${W(d.wind).replace(/ .*/,"")}</div><div class="rng"><i style="left:0;right:${100-Math.max(3,(d.gust||d.wind)/mxW*100)}%;background:linear-gradient(90deg,#9be7c4,#ffd60a,#ff9f0a)"></i></div><div style="font-size:13px;white-space:nowrap">${W(d.gust||d.wind).replace(/ .*/,"")} <span style="font-size:10px;color:var(--mut)">raf.</span></div>`
-  :`<div class="lo">${T(d.lo)}°</div><div class="rng"><i style="left:${(d.lo-mn)/sp*100}%;right:${100-(d.hi-mn)/sp*100}%"></i></div><div>${T(d.hi)}°</div>`;
- $("days").innerHTML=days.map((d,i)=>`<div class="day" style="${dv=="t"?"":"grid-template-columns:62px 34px 44px 1fr 62px"}" onclick="openDay(this)"><div>${i?DAYS[wd(d.p)]+" "+d.p.d:"Auj."}</div><div class="i">${ico(d.c)}</div>${mid(d)}<div class="detail" onclick="event.stopPropagation()">${COND[d.c][0]} · 💧 ${d.pp!=null?d.pp+"% ":""}(${d.mm.toFixed(1)} mm) · 💨 ${W(d.wind)} · ☀️ UV ${d.uv} · Humidité ${d.hum}%<div class="hours">${d.slots.map(slotH).join("")}</div>${d.slots.some(x=>x.six)?'<div style="margin-top:6px">Créneaux de 6 h : le détail horaire n\'est pas disponible à cette échéance.</div>':""}</div></div>`).join("");
+ const mid=d=>`<div class="lo">${T(d.lo)}°</div><div class="rng"><i style="left:${(d.lo-mn)/sp*100}%;right:${100-(d.hi-mn)/sp*100}%"></i></div><div>${T(d.hi)}°</div>`;
+ $("days").innerHTML=days.map((d,i)=>`<div class="day" onclick="openDay(this)"><div>${i?DAYS[wd(d.p)]+" "+d.p.d:"Auj."}</div><div class="i">${ico(d.c)}</div>${mid(d)}<div class="sub"><span style="color:var(--acc)">💧 ${d.mm>=.05?d.mm.toFixed(1):"0"} mm${d.pp!=null?" · "+d.pp+"%":""}</span><span>💨 ${W(d.wind)}${d.gust>d.wind?` · raf. ${W(d.gust).replace(/ .*/,"")}`:""}</span></div><div class="detail" onclick="event.stopPropagation()">${COND[d.c][0]} · 💧 ${d.pp!=null?d.pp+"% ":""}(${d.mm.toFixed(1)} mm) · 💨 ${W(d.wind)} · ☀️ UV ${d.uv} · Humidité ${d.hum}%<div class="hours">${d.slots.map(slotH).join("")}</div>${d.slots.some(x=>x.six)?'<div style="margin-top:6px">Créneaux de 6 h : le détail horaire n\'est pas disponible à cette échéance.</div>':""}</div></div>`).join("");
  let sunF=null,moon=null;
  if(sun.rise&&sun.set){if(now>=sun.rise&&now<=sun.set)sunF=(now-sun.rise)/(sun.set-sun.rise)}else sunF=cur.n?null:.5;
  if(mo.alt>0)moon={az:mo.az,alt:mo.alt,para:mo.para,ang:mo.ang,south:C.lat<0};
@@ -1393,8 +1382,6 @@ function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle(
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 const segs=(id,key,fn)=>document.querySelectorAll("#"+id+" button").forEach(b=>{b.onclick=()=>{document.querySelectorAll("#"+id+" button").forEach(x=>x.classList.remove("on"));b.classList.add("on");S[key]=b.dataset.k||b.dataset.l||b.dataset.v;save();fn()}});
 segs("chartSeg","chart",drawChart);
-segs("hrSeg","hv",render);
-segs("daySeg","dv",render);
 ["uT","uW","uP","uH"].forEach(id=>{document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v==S[id]));segs(id,id,()=>{render();drawCities()})});
 document.querySelectorAll(".sw").forEach(s=>{s.classList.toggle("on",!!S[s.dataset.s]);s.onclick=()=>{s.classList.toggle("on");S[s.dataset.s]=s.classList.contains("on");save();render()}});
 addEventListener("resize",()=>{drawChart();FX.resize()});
