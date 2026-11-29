@@ -109,7 +109,7 @@ html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.tx
 .search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:13px 16px;font:15px Inter;margin-bottom:14px;outline:none}
 .search::placeholder{color:var(--mut)}
 .city{display:flex;justify-content:space-between;align-items:center;padding:16px;border-radius:20px;margin-bottom:10px;cursor:pointer;background:linear-gradient(120deg,var(--city1),var(--city2));border:1px solid var(--line);transition:transform .2s}
-.city:active{transform:scale(.98)}.city.cur{border-color:var(--acc)}
+.city{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.city:active{transform:scale(.98)}.city.drag{position:relative;z-index:5;transition:none;transform:scale(1.03);box-shadow:0 14px 34px rgba(0,0,0,.4);opacity:.97}.city.drag{touch-action:none}.city.cur{border-color:#ff453a;box-shadow:0 0 0 1.5px #ff453a}.city[data-geo]{background:linear-gradient(120deg,rgba(94,200,255,.42),rgba(47,123,255,.34));border-color:rgba(160,220,255,.7)}.city[data-geo] h3{font-weight:700}.city[data-geo].cur{border-color:#ff453a}
 .city h3{font-size:18px;font-weight:600}.city small{color:var(--mut);font-size:12px}
 .city .r{text-align:right}.city .r b{font-size:36px;font-weight:300}
 .row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}.row:last-child{border:0}
@@ -283,11 +283,12 @@ function nordic(lat,lon){
 function minTtl(u){
  if(u.indexOf("locationforecast")<0)return 60e3;
  const m=/[?&]lat=(-?[\d.]+)&lon=(-?[\d.]+)/.exec(u);
- return 6*3600e3;   // 6 h pour toutes les villes (MET impose 3 h, 30 min en zone nordique : on garde plus long)
+ return 3600e3;   // 1 h sur le téléphone ; le Worker garde 6 h côté MET, donc ces rappels ne touchent pas MET
 }
 function expOf(r,now,u){
  const e=Date.parse(r.headers.get("expires")||"");
- return Math.max(isFinite(e)?e:0,now+minTtl(u))+Math.random()*3*60e3;
+ // via le Worker (qui respecte déjà les durées de MET) : 1 h fixe ; en direct vers MET : on respecte Expires
+ return (u.indexOf(MET_DIRECT)==0?Math.max(isFinite(e)?e:0,now+minTtl(u)):now+minTtl(u))+Math.random()*3*60e3;
 }
 let MS={n:0,c304:0,hit:0,co:0,stale:0,err:0,fb:0,by:{},cf:{},hby:{},ot:{},since:Date.now()};
 try{const o=JSON.parse(localStorage.getItem("meteoMetStats")||"null");if(o&&typeof o.n=="number")MS=Object.assign(MS,o)}catch(e){}
@@ -1300,7 +1301,7 @@ function drawCities(){
  const q=($("search").value||"").trim().toLowerCase();
  let h=CITIES.map((c,i)=>({c,i})).filter(o=>o.c.n.toLowerCase().includes(q)||o.c.c.toLowerCase().includes(q)||(o.c.geo&&"ma position".includes(q))).map(({c,i})=>{
   const k=QK[i]?quick(QK[i]):null;
-  return`<div class="city ${i==S.city?"cur":""}" onclick="pickCity(${i})"><div><h3>${i==S.city?"📍 ":""}${c.geo?"Ma position":esc(c.n)}</h3>${c.geo?`<small>${esc(geoSub(c))}</small><br><small>${k?(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0])+" · Max "+T(k.hi)+"° Min "+T(k.lo)+"°":"Touchez pour afficher"}</small>`:`<small>${esc(c.c)}${k?" · "+(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0]):""}</small><br><small>${k?"Max "+T(k.hi)+"° Min "+T(k.lo)+"°":"Touchez pour afficher"}</small>`}</div><div style="display:flex;align-items:center;gap:6px"><div class="r"><div style="font-size:26px">${k?ico(k.c,k.n):""}</div><b>${k?T(k.t)+"°":"…"}</b></div><button class="x" title="Supprimer" onclick="event.stopPropagation();delCity(${i})">✕</button></div></div>`}).join("");
+  return`<div class="city ${i==S.city?"cur":""}" data-i="${i}"${c.geo?' data-geo="1"':""} onclick="pickCity(${i})"><div><h3>${esc(c.n)}</h3>${`<small>${esc(c.c)}${k?" · "+(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0]):""}</small><br><small>${k?"Max "+T(k.hi)+"° Min "+T(k.lo)+"°":"Touchez pour afficher"}</small>`}</div><div style="display:flex;align-items:center;gap:6px"><button class="x" title="Supprimer" onclick="event.stopPropagation();delCity(${i})">✕</button></div></div>`}).join("");
  if(!h&&q.length<2)h='<div class="note">Aucune ville enregistrée</div>';
  if(q.length>=2){
   h+='<div class="ct" style="margin:18px 4px 10px">'+ci("globe")+' Ajouter une ville</div>';
@@ -1397,6 +1398,42 @@ function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTi
 function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id=="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));scrollTo(0,0);if(S.anim){v=="today"?FX.start():FX.stop()}if(v=="fc")setTimeout(drawChart,30);if(v=="cities")loadCities();try{history.replaceState(null,"","#"+v)}catch(e){}}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 const segs=(id,key,fn)=>document.querySelectorAll("#"+id+" button").forEach(b=>{b.onclick=()=>{document.querySelectorAll("#"+id+" button").forEach(x=>x.classList.remove("on"));b.classList.add("on");S[key]=b.dataset.k||b.dataset.l||b.dataset.v;save();fn()}});
+
+/* ---------- réorganiser les villes en glissant (appui long sur mobile, glisser à la souris) ---------- */
+(()=>{
+ const L=$("cityList");let tile=null,grab=0,startY=0,tm=0,active=false,moved=false,y0=0;
+ const tiles=()=>[...L.querySelectorAll(".city[data-i]")];
+ const place=y=>{   // y : position verticale du doigt dans la page
+  tile.style.transform="none";const nat=tile.getBoundingClientRect(),top=nat.top;
+  let p=tile.previousElementSibling,n=tile.nextElementSibling;
+  const cy=y-grab+nat.height/2;
+  while(p&&p.dataset&&p.dataset.i!=null&&!p.dataset.geo){const r=p.getBoundingClientRect();if(cy<r.top+r.height/2){L.insertBefore(tile,p);p=tile.previousElementSibling;n=tile.nextElementSibling;continue}break}
+  while(n&&n.dataset&&n.dataset.i!=null){const r=n.getBoundingClientRect();if(cy>r.top+r.height/2){L.insertBefore(n,tile);n=tile.nextElementSibling;continue}break}
+  const t2=tile.getBoundingClientRect().top;tile.style.transform=`translateY(${y-grab-t2}px) scale(1.03)`;
+ };
+ const begin=(t,y)=>{tile=t;active=true;moved=true;const r=t.getBoundingClientRect();grab=y-r.top;t.classList.add("drag");try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}place(y)};
+ const finish=()=>{
+  clearTimeout(tm);
+  if(!active){tile=null;return}
+  active=false;const order=tiles().map(e=>+e.dataset.i);tile.classList.remove("drag");tile.style.transform="";tile=null;
+  if(order.every((v,i)=>v===i)){setTimeout(()=>{moved=false},50);return}
+  const cur=CITIES[S.city],oq={...QK};CITIES=order.map(i=>CITIES[i]);S.list=CITIES;S.city=Math.max(0,CITIES.indexOf(cur));
+  reindex();order.forEach((o,n)=>{if(oq[o])QK[n]=oq[o]});save();drawCities();setTimeout(()=>{moved=false},50);
+ };
+ const ok=e=>{const t=e.target.closest&&e.target.closest(".city[data-i]");return t&&!t.dataset.geo&&!e.target.closest(".x")&&!$("search").value.trim()?t:null};
+ /* tactile : appui long puis glisser (le défilement normal reste possible avant) */
+ L.addEventListener("touchstart",e=>{const t=ok(e);if(!t||e.touches.length!==1)return;const y=e.touches[0].clientY;y0=y;startY=y;moved=false;clearTimeout(tm);tm=setTimeout(()=>begin(t,y0),320)},{passive:true});
+ document.addEventListener("touchmove",e=>{
+  const y=e.touches[0].clientY;
+  if(active){e.preventDefault();y0=y;place(y);const h=innerHeight;if(y<90)scrollBy(0,-10);else if(y>h-130)scrollBy(0,10);return}
+  if(Math.abs(y-startY)>8)clearTimeout(tm);
+ },{passive:false});
+ document.addEventListener("touchend",finish);document.addEventListener("touchcancel",finish);
+ /* souris : glisser directement */
+ L.addEventListener("mousedown",e=>{const t=ok(e);if(!t||e.button!==0)return;startY=e.clientY;moved=false;const mv=ev=>{if(!active&&Math.abs(ev.clientY-startY)>6)begin(t,startY);if(active)place(ev.clientY)},up=()=>{document.removeEventListener("mousemove",mv);document.removeEventListener("mouseup",up);finish()};document.addEventListener("mousemove",mv);document.addEventListener("mouseup",up)});
+ L.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault()}},true);
+ L.addEventListener("contextmenu",e=>{if(active||e.target.closest(".city"))e.preventDefault()});
+})();
 segs("chartSeg","chart",drawChart);
 ["uT","uW","uP","uH"].forEach(id=>{document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v==S[id]));segs(id,id,()=>{render();drawCities()})});
 document.querySelectorAll(".sw").forEach(s=>{s.classList.toggle("on",!!S[s.dataset.s]);s.onclick=()=>{s.classList.toggle("on");S[s.dataset.s]=s.classList.contains("on");save();render()}});
@@ -1427,7 +1464,7 @@ addEventListener("resize",()=>{drawChart();FX.resize()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)FX.pause();else{if(S.anim&&$("v-today").classList.contains("on"))FX.start();refresh(false)}});
 applyTheme();
 addEventListener("online",()=>refresh(false));
-setInterval(()=>{if(!document.hidden)refresh(false)},60000); // re-rendu chaque minute ; nouvelle requête seulement si le cache (6 h minimum) a expiré
+setInterval(()=>{if(!document.hidden)refresh(false)},60000); // re-rendu chaque minute ; nouvelle requête seulement si le cache (1 h) a expiré
 refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].includes(hv))go(hv);
 
 ["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
