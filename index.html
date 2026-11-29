@@ -157,7 +157,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
     <div class="card"><div class="ct"><span data-ci="gauge"></span> Pression</div><div class="big" id="pres"></div><div class="sub" id="presS"></div></div>
     <div class="card"><div class="ct"><span data-ci="fog"></span> Point de rosée</div><div class="big" id="dew"></div><div class="sub" id="dewS"></div></div>
   </div>
-  <div class="card" style="margin-top:14px"><div class="ct"><span data-ci="sunrise"></span> Soleil</div><div class="sun"><svg viewBox="0 0 300 90" id="sunSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="rise"></span><span id="dayLen" style="color:var(--mut)"></span><span id="set"></span></div></div>
+  <div class="card" style="margin-top:14px"><div class="ct"><span data-ci="sunrise"></span> Trajet du soleil</div><div class="sun"><svg viewBox="0 0 300 90" id="sunSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="rise"></span><span id="dayLen" style="color:var(--mut)"></span><span id="set"></span></div></div>
   <div class="card"><div class="ct"><span data-ci="moon"></span> Trajet de la lune</div><div class="sun"><svg viewBox="0 0 300 90" id="moonSvg"></svg></div><div style="display:flex;justify-content:space-between;font-size:13px"><span id="mrise"></span><span id="mLen" style="color:var(--mut)"></span><span id="mset"></span></div></div>
   <div class="card"><div class="ct"><span data-ci="moon"></span> Lune</div><div style="display:flex;align-items:center;gap:16px"><div style="font-size:48px" id="moonI"></div><div><div style="font-weight:600" id="moonN"></div><div class="sub" id="moonS"></div></div></div></div>
   <div class="note">Données météo : <a href="https://api.met.no/doc/License" target="_blank" rel="noopener">MET Norway</a></div>
@@ -1203,7 +1203,7 @@ function render(){
  // soleil
  if(sun.rise&&sun.set){
   const f=Math.max(0,Math.min(1,(now-sun.rise)/(sun.set-sun.rise))),x=20+f*260,y=80-Math.sin(f*Math.PI)*65,out=now<sun.rise||now>sun.set;
-  $("sunSvg").innerHTML=`<defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd60a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="80" x2="300" y2="80" stroke="currentColor" stroke-opacity=".25"/><path d="M20 80 Q150 -50 280 80" fill="url(#sg)" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="8" fill="#ffd60a" opacity="${out?.35:1}" style="filter:drop-shadow(0 0 8px #ffd60a)"/>`;
+  $("sunSvg").innerHTML=`<defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd60a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="80" x2="300" y2="80" stroke="currentColor" stroke-opacity=".25"/><path d="M20 80 Q150 -50 280 80" fill="url(#sg)" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="8" fill="#ffe01a" opacity="${out?.6:1}" style="filter:drop-shadow(0 0 9px #ffd60a)"/>`;
   $("rise").textContent="↑ "+fmtTs(sun.rise,C);$("set").textContent="↓ "+fmtTs(sun.set,C);
   const dl=Math.round((sun.set-sun.rise)/6e4);$("dayLen").textContent=Math.floor(dl/60)+" h "+(dl%60)+" min de jour";
  }else{$("sunSvg").innerHTML="";$("rise").textContent="↑ —";$("set").textContent="↓ —";$("dayLen").textContent="";}
