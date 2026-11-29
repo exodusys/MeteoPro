@@ -646,7 +646,7 @@ const FX=(()=>{
   let v=1-st.cl/100*.5;if(PRECIP.includes(st.c)||st.c=="fog")v*=.32;if(v<.03)return;
   sunPos=[x,y];v*=1-.62*sunOcc;
   A.push([x,y,Math.min(27,W*.068)*2.1+10]);
-  const sc=1,warm=1-Math.pow(el,.5),cr=255,cg=Math.round(244-72*warm),cb=Math.round(214-124*warm),col=`${cr},${cg},${cb}`;
+  const sc=1,warm=1-Math.pow(el,.5),cr=255,cg=Math.round(238-66*warm),cb=Math.round(180-90*warm),col=`${cr},${cg},${cb}`;
   LATE.push(()=>{
   /* 1. voile de lumière : le ciel proche du soleil est délavé, presque blanc */
   const R1=Math.max(W,H)*.58,g=ctx.createRadialGradient(x,y,0,x,y,R1);
@@ -668,11 +668,13 @@ const FX=(()=>{
   });
   /* 4. disque blanc éclatant, forme irrégulière qui scintille, bords flous */
   const rc=Math.min(27,W*.068);
-  const c2=ctx.createRadialGradient(x,y,0,x,y,rc*4.6);c2.addColorStop(0,`rgba(255,255,255,${.95*v})`);c2.addColorStop(.22,`rgba(255,252,240,${Math.min(.85,.7*v*sc)})`);c2.addColorStop(.55,`rgba(${col},${.22*v})`);c2.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=c2;ctx.fillRect(x-rc*4.6,y-rc*4.6,rc*9.2,rc*9.2);
+  const c2=ctx.createRadialGradient(x,y,0,x,y,rc*4.6);c2.addColorStop(0,`rgba(255,252,232,${.95*v})`);c2.addColorStop(.22,`rgba(255,246,198,${Math.min(.85,.7*v*sc)})`);c2.addColorStop(.55,`rgba(${col},${.22*v})`);c2.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=c2;ctx.fillRect(x-rc*4.6,y-rc*4.6,rc*9.2,rc*9.2);
+  /* légère lueur chaude autour du soleil */
+  {const gl=ctx.createRadialGradient(x,y,rc*.5,x,y,rc*3.2),gp=.85+.15*Math.sin(t*.9);ctx.save();ctx.globalCompositeOperation="lighter";gl.addColorStop(0,`rgba(255,226,130,${.2*v*gp})`);gl.addColorStop(.45,`rgba(255,210,110,${.09*v*gp})`);gl.addColorStop(1,"rgba(255,200,100,0)");ctx.fillStyle=gl;ctx.fillRect(x-rc*3.2,y-rc*3.2,rc*6.4,rc*6.4);ctx.restore()}
   /* noyau : plusieurs taches blanches floues qui se déplacent légèrement → forme irrégulière et douce, qui scintille */
   for(let q=0;q<8;q++){
    const an=q*.785+Math.sin(q*3.1)*.5,dd=q?rc*.3:0,rr=rc*(q?.62:.95)*1.5,px=x+Math.cos(an)*dd,py=y+Math.sin(an)*dd,gr=ctx.createRadialGradient(px,py,0,px,py,rr);
-   gr.addColorStop(0,`rgba(255,255,253,${v})`);gr.addColorStop(.5,`rgba(255,254,248,${.8*v})`);gr.addColorStop(1,"rgba(255,248,232,0)");ctx.fillStyle=gr;ctx.fillRect(px-rr,py-rr,rr*2,rr*2);
+   gr.addColorStop(0,`rgba(255,250,215,${v})`);gr.addColorStop(.5,`rgba(255,243,180,${.8*v})`);gr.addColorStop(1,"rgba(255,234,140,0)");ctx.fillStyle=gr;ctx.fillRect(px-rr,py-rr,rr*2,rr*2);
   }
  }
  /* ---------- cirrus : fins filaments translucides, légère dérive ---------- */
