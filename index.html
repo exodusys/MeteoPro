@@ -820,7 +820,7 @@ const FX=(()=>{
  }
  function rainI(){if(!WETC.includes(st.c))return 0;let I=Math.sqrt(Math.max(0,st.mm)/8);I=Math.min(1,Math.max(I,{rain:.1,shower:.18,storm:.55,sleet:.12}[st.c]));return st.c=="sleet"?I*.6:I}
  function snowI(){if(st.c=="snow")return Math.min(1,Math.max(Math.sqrt(Math.max(0,st.mm)/3),.12));return st.c=="sleet"?.4:0}
- function measureFloor(t){if(t-fmT<.1)return;fmT=t;let r=null;for(const e of document.querySelectorAll("#v-today .card")){const b=e.getBoundingClientRect();if(b.height>0&&b.width>0){r=b;break}}if(!r){floorY=1e9;return}const pt=r.top+(window.scrollY||0);if(pt>24&&pt<H){floorY=pt-11;fx0=r.left-6;fx1=r.right+6}else floorY=1e9}
+ function measureFloor(t){if(t-fmT<.1)return;fmT=t;let r=null;for(const e of document.querySelectorAll("#v-today .card")){const b=e.getBoundingClientRect();if(b.height>0&&b.width>0){r=b;break}}if(!r){floorY=1e9;return}const pt=r.top+(window.scrollY||0);if(pt>24&&pt<H){floorY=pt+1;fx0=r.left-6;fx1=r.right+6}else floorY=1e9}
  const dotS=(()=>{const c=off(32,32),g=c.getContext("2d"),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,"rgba(236,243,252,1)");gr.addColorStop(.45,"rgba(226,236,250,.75)");gr.addColorStop(1,"rgba(226,236,250,0)");g.fillStyle=gr;g.fillRect(0,0,32,32);return c})();
  let splAcc=0;
  function drawSplash(dt,I){
