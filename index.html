@@ -824,7 +824,15 @@ const FX=(()=>{
  }
  function rainI(){if(!WETC.includes(st.c))return 0;let I=Math.sqrt(Math.max(0,st.mm)/8);I=Math.min(1,Math.max(I,{rain:.1,shower:.18,storm:.55,sleet:.12}[st.c]));return st.c=="sleet"?I*.6:I}
  function snowI(){if(st.c=="snow")return Math.min(1,Math.max(Math.sqrt(Math.max(0,st.mm)/3),.12));return st.c=="sleet"?.4:0}
- function measureFloor(t){if(t-fmT<.1)return;fmT=t;let r=null;for(const e of document.querySelectorAll("#v-today .card")){const b=e.getBoundingClientRect();if(b.height>0&&b.width>0){r=b;break}}if(!r){floorY=1e9;return}const pt=r.top+(window.scrollY||0);if(pt>24&&pt<H){floorY=pt+1;fx0=r.left-6;fx1=r.right+6}else floorY=1e9}
+ let floorEl=null;
+ function measureFloor(t){if(t-fmT<.1)return;fmT=t;
+  // position de la 1re dalle calculée par offsetTop (indépendante du défilement) : getBoundingClientRect+scrollY donnait des valeurs décalées pendant l'inertie sur iOS → saccades
+  if(!floorEl||!floorEl.isConnected||!floorEl.offsetHeight){floorEl=null;for(const e of document.querySelectorAll("#v-today .card")){if(e.offsetHeight>0&&e.offsetWidth>0){floorEl=e;break}}}
+  const e=floorEl;if(!e){floorY=1e9;return}
+  let pt=0,n=e;while(n){pt+=n.offsetTop;n=n.offsetParent}
+  const r=e.getBoundingClientRect(),vis=r.top+(window.scrollY||0);
+  if(Math.abs(vis-pt)>400)pt=vis; // garde-fou si l'offsetParent diffère du repère de la page
+  if(pt>24&&pt<H){const ny=pt+1;if(floorY>1e8||Math.abs(ny-floorY)>1.5)floorY=ny;fx0=r.left-6;fx1=r.right+6}else floorY=1e9}
  const dotS=(()=>{const c=off(32,32),g=c.getContext("2d"),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,"rgba(236,243,252,1)");gr.addColorStop(.45,"rgba(226,236,250,.75)");gr.addColorStop(1,"rgba(226,236,250,0)");g.fillStyle=gr;g.fillRect(0,0,32,32);return c})();
  let splAcc=0;
  function drawSplash(dt,I){
