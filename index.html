@@ -592,7 +592,7 @@ const FX=(()=>{
  }
  function mkMoonSpr(tx,th,chi,S){
   const N=tx.N,Al=tx.Al,Mk=tx.Mk,G=tx.G,c=off(S,S),g=c.getContext("2d"),im=g.createImageData(S,S),D=im.data;
-  const sn=Math.sin(th),sx=-Math.sin(chi)*sn,sy=Math.cos(chi)*sn,sz=-Math.cos(th),frac=(1-Math.cos(th))/2,earth=.002+.012*Math.pow(1-frac,1.6),K=1.05;
+  const sn=Math.abs(Math.sin(th)),sx=-Math.sin(chi)*sn,sy=Math.cos(chi)*sn,sz=-Math.cos(th),frac=(1-Math.cos(th))/2,earth=.002+.012*Math.pow(1-frac,1.6),K=1.05;
   const samp=(A,fx,fy,off2,st2)=>{const x0=Math.max(0,Math.min(N-2,fx|0)),y0=Math.max(0,Math.min(N-2,fy|0)),tx2=fx-x0,ty2=fy-y0,i=(y0*N+x0)*st2+off2;return(A[i]*(1-tx2)+A[i+st2]*tx2)*(1-ty2)+(A[i+N*st2]*(1-tx2)+A[i+N*st2+st2]*tx2)*ty2};
   for(let j=0;j<S;j++)for(let i=0;i<S;i++){
    const x=(i+.5)/S*2-1,y=1-(j+.5)/S*2,rr=x*x+y*y;if(rr>1.03)continue;
@@ -718,7 +718,7 @@ const FX=(()=>{
   const key=Math.round(st.ph*500)+"|"+Math.round(m.ang*50);
   if(key!==moonKey||!moonSp){moonKey=key;moonSp=mkMoonSpr(moonTx,st.ph*PI2,m.ang,256)}
   LATE.push(()=>{ // halo : seulement du côté éclairé de la lune (uniforme à la pleine lune)
-   const th=st.ph*PI2,sn=Math.sin(th),sx=-Math.sin(m.ang)*sn,sy=Math.cos(m.ang)*sn,cp=Math.cos(m.para),sp=Math.sin(m.para),
+   const th=st.ph*PI2,sn=Math.abs(Math.sin(th)),sx=-Math.sin(m.ang)*sn,sy=Math.cos(m.ang)*sn,cp=Math.cos(m.para),sp=Math.sin(m.para),
     dx=sx*cp+sy*sp,dy=sx*sp-sy*cp,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,asym=Math.min(1,Math.abs(sn)*1.6),R7=r*7,S2=Math.ceil(R7*2*dpr),
     oc=drawMoon.gc&&drawMoon.gc.width===S2?drawMoon.gc:(drawMoon.gc=off(S2,S2)),g2=oc.getContext("2d");
    g2.globalCompositeOperation="source-over";g2.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,S2,S2);g2.setTransform(dpr,0,0,dpr,0,0);
@@ -1040,6 +1040,12 @@ const FX=(()=>{
   stop(){run=false;cv.style.display="none";cv2.style.display="none";cv3.style.display="none";cv4.style.display="none";cvB.style.display="none"},
   resize(){if(W||run){W=0;resize()}},
   astro(){return A},
+  moonCard(ph,ang,para,size){
+   if(!moonTx)moonTx=mkMoon();
+   const key=Math.round(ph*500)+"|"+Math.round(ang*50);
+   if(!this._mc||this._mk!==key){this._mk=key;this._mc=mkMoonSpr(moonTx,ph*PI2,ang,256)}
+   const d=Math.min(2,window.devicePixelRatio||1),n=Math.round(size*d),c=document.createElement("canvas");c.width=c.height=n;c.style.cssText="width:"+size+"px;height:"+size+"px;display:block";
+   const g=c.getContext("2d");g.imageSmoothingQuality="high";g.translate(n/2,n/2);g.rotate(para);g.drawImage(this._mc,-n/2,-n/2,n,n);return c},
   frameOnce(ts){if(!T0)T0=performance.now();resize();setup();frame(ts||performance.now())}
  };
 })();
@@ -1211,7 +1217,7 @@ function render(){
  // lune (calcul local)
  const mo=moonInfo(now,C.lat,C.lon),ph=mo.ph,fr=mo.frac,wax=ph<.5,mi=fr<.01?0:fr>.99?4:Math.abs(fr-.5)<.06?(wax?2:6):fr<.5?(wax?1:7):(wax?3:5);
  const MN=[["🌑","Nouvelle lune"],["🌒","Premier croissant"],["🌓","Premier quartier"],["🌔","Gibbeuse croissante"],["🌕","Pleine lune"],["🌖","Gibbeuse décroissante"],["🌗","Dernier quartier"],["🌘","Dernier croissant"]];
- $("moonI").textContent=MN[mi][0];$("moonI").style.transform=C.lat<0?"scaleX(-1)":"";$("moonN").textContent=MN[mi][1];const prevF=fullMoon(now,-1,C.lat,C.lon),nextF=fullMoon(now,1,C.lat,C.lon);
+ try{const mc=FX.moonCard(ph,mo.ang,mo.para,80);$("moonI").textContent="";$("moonI").style.transform="";$("moonI").appendChild(mc)}catch(e){$("moonI").textContent=MN[mi][0];$("moonI").style.transform=C.lat<0?"scaleX(-1)":""}$("moonN").textContent=MN[mi][1];const prevF=fullMoon(now,-1,C.lat,C.lon),nextF=fullMoon(now,1,C.lat,C.lon);
  const fmM=(t,C,n)=>{if(!t)return"";const dl=parts(t,C.tz),dn=parts(n,C.tz),dk=Math.round((Date.UTC(dl.y,dl.mo-1,dl.d)-Date.UTC(dn.y,dn.mo-1,dn.d))/864e5),
   lbl=dk==0?"aujourd'hui":dk==-1?"hier":dk==1?"demain":(dk<0?"il y a "+(-dk)+" j":"dans "+dk+" j"),dt=new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",timeZone:C.tz}).format(t);
   return (t<n?"Dernière pleine lune : ":"Prochaine pleine lune : ")+lbl+" ("+dt+", "+fmtTs(t,C)+")"};
