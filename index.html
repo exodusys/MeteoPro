@@ -283,11 +283,11 @@ function nordic(lat,lon){
 function minTtl(u){
  if(u.indexOf("locationforecast")<0)return 60e3;
  const m=/[?&]lat=(-?[\d.]+)&lon=(-?[\d.]+)/.exec(u);
- return 3600e3;   // 1 h sur le téléphone ; le Worker garde 6 h côté MET, donc ces rappels ne touchent pas MET
+ return 6*3600e3;   // 6 h sur le téléphone (comme le Worker)
 }
 function expOf(r,now,u){
  const e=Date.parse(r.headers.get("expires")||"");
- // via le Worker (qui respecte déjà les durées de MET) : 1 h fixe ; en direct vers MET : on respecte Expires
+ // via le Worker (qui respecte déjà les durées de MET) : 6 h fixe ; en direct vers MET : on respecte Expires
  return (u.indexOf(MET_DIRECT)==0?Math.max(isFinite(e)?e:0,now+minTtl(u)):now+minTtl(u))+Math.random()*3*60e3;
 }
 let MS={n:0,c304:0,hit:0,co:0,stale:0,err:0,fb:0,by:{},cf:{},hby:{},ot:{},since:Date.now()};
