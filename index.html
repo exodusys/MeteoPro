@@ -43,7 +43,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .hero .t{font-size:96px;font-weight:200;letter-spacing:-4px;line-height:1;position:relative}.hero .t .nb{position:relative;display:inline-block}.hero .t .dg{position:absolute;left:100%;white-space:nowrap}.hero .t .mn{position:absolute;right:100%;white-space:nowrap}
 .hero .c{font-size:18px;font-weight:500;margin-top:4px}
 .hero .hl{color:var(--mut);font-size:14px;margin-top:4px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 6px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 6px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
 html[data-theme=light] .card{box-shadow:0 4px 18px rgba(11,26,58,.08),inset 0 1px 0 rgba(255,255,255,.6)}
 .ct{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--txt);font-weight:800;-webkit-text-stroke:.4px currentColor;margin-bottom:12px;display:flex;align-items:center;gap:6px}
 .alert{background:linear-gradient(90deg,rgba(255,170,0,.25),rgba(255,90,0,.15));border-color:rgba(255,170,0,.4)}
@@ -517,7 +517,7 @@ const FX=(()=>{
  let ctx=ctx0,A=[],LATE=[];   // A : astres visibles [x,y,rayon] (soleil, lune), lus par l'interface pour écarter le texte
  cv3.style.cssText="position:absolute;left:0;top:0;width:100%;height:100vh;z-index:0;pointer-events:none;display:none;will-change:transform";const skyw=document.createElement("div");skyw.id="skyw";skyw.style.cssText="position:sticky;top:0;height:0;z-index:0;pointer-events:none";document.body.insertBefore(skyw,document.querySelector(".app"));skyw.appendChild(cv3);cv4.style.cssText=cv3.style.cssText;skyw.appendChild(cv4);cvB.style.cssText="position:fixed;left:0;top:0;width:100%;height:calc(env(safe-area-inset-top) + 125px);z-index:15;pointer-events:none;display:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)";document.body.appendChild(cvB);
  cv2.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;display:none";document.body.appendChild(cv2);
- let W=0,H=0,dpr=1,run=false,last=0,T0=0,q=1,ema=.016,emaT=0;
+ let W=0,H=0,dpr=1,run=false,last=0,T0=0,q=1,ema=.016,emaT=0,lastR=0,cost=4;
  const st={c:"clear",n:false,dk:0,cl:0,wind:5,dir:270,mm:0,fog:0,sunF:null,moon:null,ph:0,tw:false,light:false};
  let moonTx=null,moonSp=null,moonKey="",fastUntil=0,sprOld=null,trans=1,clouds=[],spr=[],sprKey="",deck=null,deckOld=null,deckKey="",deckT=1,deckCv=-1,shaft=null,spl=[],floorY=1e9,fx0=0,fx1=0,fmT=0,rain=[],snow=[],drops=[],stars=[],fogS=null,fogKey="",moonS=null,bolt=null,nextBolt=0,flashT=-9,meteor=null,nextMeteor=12,dropAcc=0;
  const R=(a=0,b=1)=>a+Math.random()*(b-a);
@@ -625,7 +625,7 @@ const FX=(()=>{
   /* Safari mobile : la barre d'adresse qui se réduit/s'agrandit change innerHeight → on garde la hauteur maximale et on ignore ces variations (sinon tout est recalculé et étiré) */
   const w=innerWidth,tch=matchMedia("(pointer:coarse)").matches,h=tch?Math.max(innerHeight,Math.min(screen.height||0,innerHeight+260)):innerHeight;
   if(w==W&&(h==H||(tch&&Math.abs(h-H)<260)))return;
-  W=w;H=h;dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv2.width=cv.width;cv2.height=cv.height;cv3.width=cv.width;cv3.height=cv.height;cv3.style.width=W+"px";cv3.style.height=H+"px";cv4.width=cv.width;cv4.height=cv.height;cv4.style.width=W+"px";cv4.style.height=H+"px";for(const c of[cv,cv2]){c.style.width=W+"px";c.style.height=H+"px"}
+  W=w;H=h;dpr=Math.min(devicePixelRatio||1,1.5);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv2.width=cv.width;cv2.height=cv.height;cv3.width=cv.width;cv3.height=cv.height;cv3.style.width=W+"px";cv3.style.height=H+"px";cv4.width=cv.width;cv4.height=cv.height;cv4.style.width=W+"px";cv4.style.height=H+"px";for(const c of[cv,cv2]){c.style.width=W+"px";c.style.height=H+"px"}
   stars=[];const n=Math.round(150*(W*H)/(390*844));for(let i=0;i<n;i++)stars.push({x:R(0,W),y:R(0,H*.78),r:R(.3,1.5),p:R(0,PI2),s:R(.6,2.4),a:R(.4,1)});
   clouds=[];rain=[];snow=[];drops=[];spl=[];setup();
  }
@@ -1082,7 +1082,7 @@ const FX=(()=>{
  }
  function frame(ts){
   const dt=Math.min(.05,Math.max(0,(ts-last)/1000)||.016);last=ts;const t=(ts-T0)/1000;
-  ema+=(dt-ema)*.05;if(t-emaT>1.5){emaT=t;if(ema>.034&&q>.45){q-=.12;ema=.02}}
+  if(t-emaT>1.5){emaT=t;if(cost>10&&q>.45){q-=.12;cost=6}}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   const tr=rainI(),ts_=snowI(),kk=Math.min(1,dt/(performance.now()<fastUntil?.6:2.8));sm.r+=(tr-sm.r)*kk;sm.s+=(ts_-sm.s)*kk;if(sm.r<.004&&!tr)sm.r=0;if(sm.s<.004&&!ts_)sm.s=0;
   const rI=sm.r,sI=sm.s;pI=Math.max(rI,sI);
@@ -1149,7 +1149,7 @@ const FX=(()=>{
    c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()}
   c.restore();
  }
- function loop(ts){if(!run)return;frame(ts);requestAnimationFrame(loop)}
+ function loop(ts){if(!run)return;if(ts-lastR>=28){lastR=ts;const c0=performance.now();frame(ts);cost+=(performance.now()-c0-cost)*.08}requestAnimationFrame(loop)} // 30 images/s max (au lieu de 60/120) : moitié moins de travail → moins de chauffe
  return{
   set(o){Object.assign(st,o);setup()},
   start(){if(run||document.hidden)return;cv.style.display="block";cv2.style.display="block";cv3.style.display="block";cv4.style.display="block";resize();if(!T0)T0=performance.now();setup();run=true;last=performance.now();requestAnimationFrame(loop)},
