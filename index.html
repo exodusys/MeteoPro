@@ -372,7 +372,7 @@ function metGet(u,bg){
  infl.set(u,p);return p;
 }
 const parseC=j=>parsedC.get(j)||(parsedC.set(j,parse(j)),parsedC.get(j));
-const fcURL=(C,kind)=>MET+"locationforecast/2.0/"+kind+"?lat="+C.lat.toFixed(2)+"&lon="+C.lon.toFixed(2)+(C.alt!=null?"&altitude="+Math.round(C.alt):"");
+const fcURL=(C,kind)=>MET+"locationforecast/2.0/"+kind+"?lat="+C.lat.toFixed(2)+"&lon="+C.lon.toFixed(2);   // pas d'altitude : « Ma position » n'en a pas, la même ville cherchée en avait une → URL différente, donc deux requêtes/caches pour le même lieu
 
 function parse(j){
  return j.properties.timeseries.map(s=>{
