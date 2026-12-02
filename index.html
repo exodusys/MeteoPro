@@ -1159,7 +1159,7 @@ const FX=(()=>{
   _acc(v){acc=v},fast(ms){fastUntil=performance.now()+ms},
   pause(){run=false},
   stop(){run=false;cv.style.display="none";cv2.style.display="none";cv3.style.display="none";cv4.style.display="none";cvB.style.display="none"},
-  resize(){if(W||run){W=0;resize()}},
+  resize(){if(W||run)resize()},   /* resize() ignore seul les variations de hauteur de la barre Safari : on ne force plus W=0 (cela vidait le canvas du ciel à chaque défilement) */
   astro(){return A},
   moonCard(ph,ang,para,size){
    if(!moonTx)moonTx=mkMoon();
@@ -1565,7 +1565,7 @@ const segs=(id,key,fn)=>document.querySelectorAll("#"+id+" button").forEach(b=>{
 segs("chartSeg","chart",drawChart);
 ["uT","uW","uP","uH"].forEach(id=>{document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v==S[id]));segs(id,id,()=>{render();drawCities()})});
 document.querySelectorAll(".sw").forEach(s=>{s.classList.toggle("on",!!S[s.dataset.s]);s.onclick=()=>{s.classList.toggle("on");S[s.dataset.s]=s.classList.contains("on");save();render()}});
-addEventListener("resize",()=>{drawChart();FX.resize()});
+let _rw=innerWidth;addEventListener("resize",()=>{if(innerWidth===_rw&&matchMedia("(pointer:coarse)").matches)return;_rw=innerWidth;drawChart();FX.resize()});   // barre d'adresse iOS qui se réduit en défilant : hauteur seule → rien à refaire
 /* le texte (température, condition, max/min) se décale vers le bas pour ne jamais recouvrir le soleil ni la lune */
 (()=>{const hero=document.querySelector("#v-today .hero"),els=["hT","hC","hHL"].map($);let shift=0;hero.style.transition="padding-top .7s ease";
  const tw=e=>{const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return[b.left,b.right]};
