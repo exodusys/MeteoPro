@@ -30,7 +30,7 @@ html[data-theme=light] body.night{--bg1:#7d8cbc;--bg2:#d0d8ee}
 html[data-theme=light] body.rain{--bg1:#8798ab;--bg2:#d3dde7}
 html[data-theme=light] body.snow{--bg1:#aab9d0;--bg2:#eef3fa}
 .app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 100px)}
-html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .view{display:none;animation:fade .35s ease}.view.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -1597,16 +1597,6 @@ refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].
 
 ["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",ev=>{if(ev.touches.length>1||(ev.scale&&ev.scale!==1))ev.preventDefault()},{passive:false});
-/* tirer la page vers le bas tout en haut : on bloque le rebond et le « tirer pour actualiser » de Safari (le ciel disparaissait et la page se rechargeait) */
-(()=>{let sx=0,sy=0;
- document.addEventListener("touchstart",e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});
- document.addEventListener("touchmove",e=>{
-  if(e.touches.length!==1||!e.cancelable||(window.scrollY||0)>0)return;
-  const dy=e.touches[0].clientY-sy,dx=e.touches[0].clientX-sx;if(dy<=0||Math.abs(dx)>Math.abs(dy))return;
-  for(let n=e.target;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement)if(n.scrollTop>0)return;   // une zone qui défile en interne garde son comportement
-  e.preventDefault();
- },{passive:false});
-})();
 let _lt=0;document.addEventListener("touchend",ev=>{const n=Date.now();if(n-_lt<320&&!/INPUT|TEXTAREA|SELECT/.test((ev.target.tagName||"")))ev.preventDefault();_lt=n},{passive:false});
 </script>
 </body>
