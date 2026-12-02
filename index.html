@@ -198,8 +198,9 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
     <div class="row">Animation météo réaliste<div class="sw on" data-s="anim"></div></div>
     <div class="row" style="align-items:flex-start;gap:12px"><div style="min-width:0"><span id="metLbl">Requêtes envoyées à MET Norway</span><div style="font-size:11.5px;color:var(--mut);margin-top:3px;font-weight:400;line-height:1.35" id="metSub">—</div><div id="metDet" style="font-size:11.5px;color:var(--mut);margin-top:6px;font-weight:400;line-height:1.5"></div></div><b id="metN" style="font:700 22px Inter">0</b></div>
     <div class="row">Compteur de requêtes<button class="tg" style="border:0;color:var(--txt);padding:8px 12px;font:600 13px Inter;cursor:pointer" onclick="resetMetStats()">Réinitialiser</button></div>
+    <div class="row" style="align-items:flex-start;gap:12px"><div style="min-width:0">Liste des villes<div style="font-size:11.5px;color:var(--mut);margin-top:3px;font-weight:400;line-height:1.35" id="vilSub">Fichier villes.json (recherche de villes)</div></div><button class="tg" id="vilBtn" style="border:0;color:var(--txt);padding:8px 12px;font:600 13px Inter;cursor:pointer;flex:none" onclick="updateVilles()">Mettre à jour</button></div>
   </div>
-  <div class="card"><div class="ct">ℹ️ À propos</div><div class="sub">Météo Pro v3.0 · Prévisions : MET Norway (api.met.no, Locationforecast 2.0 et Sunrise 3.0), sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons CC BY 4.0</a> / NLOD. Les réponses sont conservées localement et ne sont renouvelées qu'après leur date d'expiration (en-tête Expires). Heures affichées dans le fuseau de chaque ville. L'indice UV est estimé (ciel clair corrigé de la nébulosité). La recherche de villes utilise la liste GeoNames (CC BY 4.0) et, sur demande, OpenStreetMap Nominatim (© contributeurs OpenStreetMap, ODbL). Chaque lieu est ramené au centre de sa case Plus Code (~14 m) pour que tous les utilisateurs partagent la même requête. La qualité de l'air n'est pas fournie par MET Norway hors de Norvège.</div></div>
+  <div class="card"><div class="ct">ℹ️ À propos</div><div class="sub">Météo Pro v3.0 · Prévisions : MET Norway (api.met.no, Locationforecast 2.0 et Sunrise 3.0), sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons CC BY 4.0</a> / NLOD. Les réponses sont conservées localement et ne sont renouvelées qu'après leur date d'expiration (en-tête Expires). Heures affichées dans le fuseau de chaque ville. L'indice UV est estimé (ciel clair corrigé de la nébulosité). La recherche de villes utilise la liste GeoNames (CC BY 4.0) ; le nom de « Ma position » peut venir d'OpenStreetMap Nominatim (© contributeurs OpenStreetMap, ODbL) si aucune ville n'est à moins de 40 km. Chaque lieu est ramené au centre de sa case Plus Code (~14 m) pour que tous les utilisateurs partagent la même requête. La qualité de l'air n'est pas fournie par MET Norway hors de Norvège.</div></div>
 </section>
 </div>
 
@@ -1436,8 +1437,19 @@ function olcEncode(la,lo){la=Math.max(-89.99999,Math.min(89.99999,la));lo=((lo+1
  return c.slice(0,8).join("")+"+"+c.slice(8).join("")}
 // ---- liste de villes GeoNames (villes.json, CC BY 4.0), recherche hors ligne, sans quota ----
 let VL=null,VLp=null;
+const vilInfo=()=>{const e=$("vilSub");if(e)e.textContent=VL?VL.d.length.toLocaleString("fr-FR")+" villes en mémoire sur cet appareil":"Fichier villes.json (recherche de villes)"};
+/* force le téléchargement de villes.json depuis le serveur et remplace la copie gardée dans le cache du navigateur */
+async function updateVilles(){
+ const b=$("vilBtn"),e=$("vilSub");if(b.disabled)return;b.disabled=true;const t0=b.textContent;b.textContent="Téléchargement…";if(e)e.textContent="Téléchargement depuis le serveur…";
+ try{
+  const r=await fetch("villes.json?v=1",{cache:"reload"});if(!r.ok)throw new Error("HTTP "+r.status);
+  const j=await r.json();if(!j||!Array.isArray(j.d)||!j.d.length)throw new Error("fichier invalide");
+  VL=j;VLp=null;vilInfo();toast("Liste des villes mise à jour ("+j.d.length.toLocaleString("fr-FR")+")");
+ }catch(err){vilInfo();toast("Mise à jour impossible : "+(err&&err.message||"connexion coupée"))}
+ finally{b.disabled=false;b.textContent=t0}
+}
 function loadVilles(){if(VL)return Promise.resolve(VL);
- return VLp||(VLp=fetch("villes.json?v=1",{cache:"force-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>(VL=j)).catch(()=>{VLp=null;return null}))}
+ return VLp||(VLp=fetch("villes.json?v=1",{cache:"force-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{VL=j;vilInfo();return j}).catch(()=>{VLp=null;return null}))}
 const normQ=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
 const regionName=cc=>{try{return new Intl.DisplayNames(["fr"],{type:"region"}).of(cc)||cc}catch(e){return cc}};
 function cityOf(e){const p=olcSnap(e[4],e[5]);return{name:e[0],admin1:VL.a[e[3]]||"",country:regionName(e[2]),latitude:p[0],longitude:p[1],timezone:VL.tz[e[6]]||"UTC"}}
