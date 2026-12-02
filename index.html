@@ -1419,8 +1419,8 @@ function drawCities(){
   h+='<div class="ct" style="margin:18px 4px 10px">'+ci("globe")+' Ajouter une ville</div>';
   if(SRs=="loading")h+='<div class="note">Recherche…</div>';
   else if(SRs=="err")h+='<div class="note">Recherche impossible, vérifiez votre connexion.</div>';
-  else if(!SR.length)h+='<div class="note">Aucun résultat dans la liste.</div><div class="city" onclick="searchOSM()"><div><h3>Chercher dans OpenStreetMap</h3><small>Villages et petites communes</small></div><div class="r"><b style="font-size:28px">🔍</b></div></div>';
-  else h+=SR.map((r,k)=>{const dup=CITIES.some(c=>Math.abs(c.lat-r.latitude)<.02&&Math.abs(c.lon-r.longitude)<.02);return`<div class="city" onclick="addCity(${k})"><div><h3>${esc(r.name)}</h3><small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}${dup?" · déjà ajoutée":""}</small></div><div class="r"><b style="font-size:28px">${dup?"✓":"＋"}</b></div></div>`}).join("")+'<div class="note" style="font-size:11px">Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a></div>';
+  else if(!SR.length)h+='<div class="note">'+(VL?'Aucun résultat':'Liste des villes introuvable (fichier villes.json manquant ou connexion coupée).')+'</div>';
+  else h+=SR.map((r,k)=>{const dup=CITIES.some(c=>Math.abs(c.lat-r.latitude)<.02&&Math.abs(c.lon-r.longitude)<.02);return`<div class="city" onclick="addCity(${k})"><div><h3>${esc(r.name)}</h3><small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}${dup?" · déjà ajoutée":""}</small></div><div class="r"><b style="font-size:28px">${dup?"✓":"＋"}</b></div></div>`}).join("")+'<div class="note" style="font-size:11px">Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</div>';
  }
  $("cityList").innerHTML=h;
 }
@@ -1448,23 +1448,10 @@ function nearestCity(la,lo,maxKm){if(!VL)return null;let best=null,bd=1e9;const 
  for(const e of VL.d){const dy=(e[4]-la)*111.2,dx=(e[5]-lo)*111.2*k,d=dx*dx+dy*dy;if(d<bd){bd=d;best=e}}
  return best&&Math.sqrt(bd)<=maxKm?cityOf(best):null}
 // recherche : 1) liste locale ; 2) si rien trouvé, bouton « Chercher dans OpenStreetMap » (1 seule requête, sur demande, jamais à chaque lettre)
-let SRosm=false;
 async function searchOnline(q){
- SRosm=false;await loadVilles();
+ await loadVilles();
  if($("search").value.trim()!==q)return;
- SR=VL?searchLocal(q):[];SRs="ok";if(!VL)SRosm=true;
- drawCities();
-}
-async function searchOSM(){
- const q=$("search").value.trim();if(q.length<2)return;SRs="loading";SRosm=false;drawCities();
- try{
-  const x=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=fr&featuretype=settlement&q="+encodeURIComponent(q));
-  if(!x.ok)throw 0;const j=await x.json();if($("search").value.trim()!==q)return;
-  await loadVilles();
-  SR=j.filter(r=>isFinite(+r.lat)&&isFinite(+r.lon)).map(r=>{const a=r.address||{},la=+r.lat,lo=+r.lon,p=olcSnap(la,lo),nc=nearestCity(la,lo,150);
-   return{name:r.name||a.village||a.town||a.city||q,admin1:a.state||a.county||"",country:a.country||"",latitude:p[0],longitude:p[1],timezone:nc?nc.timezone:Intl.DateTimeFormat().resolvedOptions().timeZone}});
-  SRs="ok";
- }catch(e){if($("search").value.trim()!==q)return;SR=[];SRs="err"}
+ SR=VL?searchLocal(q):[];SRs="ok";
  drawCities();
 }
 function reindex(){for(const k in cache)delete cache[k];for(const k in QK)delete QK[k]}
