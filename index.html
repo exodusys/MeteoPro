@@ -1416,9 +1416,9 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 let SR=[],SRs="idle",srT;
 function drawCities(){
  const q=($("search").value||"").trim().toLowerCase();
- let h=CITIES.map((c,i)=>({c,i})).filter(o=>o.c.n.toLowerCase().includes(q)||o.c.c.toLowerCase().includes(q)||(o.c.geo&&"ma position".includes(q))).map(({c,i})=>{
+ let h=CITIES.map((c,i)=>({c,i})).filter(o=>o.c.n.toLowerCase().includes(q)||o.c.c.toLowerCase().includes(q)||(o.c.rg||"").toLowerCase().includes(q)||(o.c.geo&&"ma position".includes(q))).map(({c,i})=>{
   const k=QK[i]?quick(QK[i]):null;
-  return`<div class="city ${i==S.city?"cur":""}" data-i="${i}"${c.geo?' data-geo="1"':""} onclick="pickCity(${i})"><div><h3${c.geo?' style="display:flex;align-items:center;gap:8px"':""}>${c.geo?'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>':""}${esc(c.n)}</h3>${`<small>${esc(c.c)}${k?" · "+(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0]):""}</small><br><small>${k?"Max "+T(k.hi)+"° Min "+T(k.lo)+"°":"Touchez pour afficher"}</small>`}</div><div style="display:flex;align-items:center;gap:6px"><div class="r"><div class="i" style="font-size:22px;line-height:1;margin-bottom:2px">${k?ico(k.c,k.n):""}</div><b>${k?T(k.t)+"°":"…"}</b></div><button class="x" title="Supprimer" onclick="event.stopPropagation();delCity(${i})">✕</button></div></div>`}).join("");
+  return`<div class="city ${i==S.city?"cur":""}" data-i="${i}"${c.geo?' data-geo="1"':""} onclick="pickCity(${i})"><div><h3${c.geo?' style="display:flex;align-items:center;gap:8px"':""}>${c.geo?'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>':""}${esc(c.n)}</h3>${`<small>${esc([c.rg,c.c].filter(Boolean).join(", "))}${k?" · "+(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0]):""}</small><br><small>${k?"Max "+T(k.hi)+"° Min "+T(k.lo)+"°":"Touchez pour afficher"}</small>`}</div><div style="display:flex;align-items:center;gap:6px"><div class="r"><div class="i" style="font-size:22px;line-height:1;margin-bottom:2px">${k?ico(k.c,k.n):""}</div><b>${k?T(k.t)+"°":"…"}</b></div><button class="x" title="Supprimer" onclick="event.stopPropagation();delCity(${i})">✕</button></div></div>`}).join("");
  if(!h&&q.length<2)h='<div class="note">Aucune ville enregistrée</div>';
  if(q.length>=2){
   h+='<div class="ct" style="margin:18px 4px 10px">'+ci("globe")+' Ajouter une ville</div>';
@@ -1461,6 +1461,23 @@ const normQ=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/
 const regionName=cc=>{try{return new Intl.DisplayNames(["fr"],{type:"region"}).of(cc)||cc}catch(e){return cc}};
 function cityOf(e){const p=olcSnap(e[4],e[5]);return{name:e[0],admin1:VL.a[e[3]]||"",country:regionName(e[2]),latitude:p[0],longitude:p[1],timezone:VL.tz[e[6]]||"UTC"}}
 /* position pour le tri par distance : demandée automatiquement quand on touche le champ de recherche (une fois par heure au plus) ; refusée → on n'insiste pas pendant 24 h */
+/* villes déjà enregistrées sans région : on la retrouve dans la liste (même pays, ville de même nom en priorité), une seule fois */
+async function regionize(){
+ if(!CITIES.some(c=>c.rg===undefined))return;
+ await loadVilles();if(!VL)return;let ch=0;
+ for(const c of CITIES){
+  if(c.rg!==undefined)continue;
+  let bn=null,bnd=1e9,bd=null,bdd=1e9;const nm=normQ(c.n);
+  for(const e of VL.d){
+   const dla=e[4]-c.lat;if(dla>.06||dla<-.06)continue;const dlo=e[5]-c.lon;if(dlo>.09||dlo<-.09)continue;
+   const d=dla*dla+dlo*dlo;if(d<bdd){bdd=d;bd=e}
+   if(d<bnd&&e[1].startsWith("|"+nm+"|")){bnd=d;bn=e}
+  }
+  const e=bn||bd;
+  if(e&&(c.geo||!c.c||regionName(e[2])===c.c)){c.rg=VL.a[e[3]]||"";ch++}else c.rg="";
+ }
+ save();if(ch)drawCities();
+}
 let posP=null;
 function ensurePos(){
  const now=Date.now();
@@ -1494,7 +1511,7 @@ async function addCity(k){
  const r=SR[k];if(!r)return;
  const lat=r.latitude,lon=r.longitude;
  if(CITIES.some(c=>Math.abs(c.lat-lat)<.02&&Math.abs(c.lon-lon)<.02)){toast("Déjà dans vos villes");return}
- CITIES.push({n:r.name,c:r.country||"",lat,lon,alt:null,tz:r.timezone||"UTC",olc:olcEncode(lat,lon)});
+ CITIES.push({n:r.name,c:r.country||"",rg:r.admin1||"",lat,lon,alt:null,tz:r.timezone||"UTC",olc:olcEncode(lat,lon)});
  save();$("search").value="";SR=[];SRs="idle";drawCities();loadCities();toast("＋ "+r.name+" ajoutée");
 }
 function delCity(i){
@@ -1551,9 +1568,9 @@ function locate(){
    if(Math.hypot(dl,dn)<1){S.city=k;save();go("today");refresh(false);toast("📍 "+o.n);return}}   // < 1 km du centre déjà enregistré : on garde les données en cache
   toast("Recherche du lieu…");const iv=setInterval(()=>toast("Recherche du lieu…"),1200);   // retour visuel pendant la recherche du nom
   /* 1) ville de la liste la plus proche (≤ 40 km) : même point unique que la recherche ; 2) sinon nom via OpenStreetMap (1 requête) */
-  let pl=null;try{await loadVilles();const c=nearestCity(lat,lon,40);if(c)pl={n:c.name,c:c.country,lat:c.latitude,lon:c.longitude,tz:c.timezone};
+  let pl=null;try{await loadVilles();const c=nearestCity(lat,lon,40);if(c)pl={n:c.name,c:c.country,rg:c.admin1||"",lat:c.latitude,lon:c.longitude,tz:c.timezone};
    if(!pl){const o=await placeOf(lat,lon);if(o){const p=olcSnap(o.lat,o.lon);pl={n:o.n,c:o.c,lat:p[0],lon:p[1]}}}}catch(e){}finally{clearInterval(iv)}
-  S.pos={lat:+lat.toFixed(3),lon:+lon.toFixed(3)};S.posT=Date.now();delete S.posNo;save();const sn=olcSnap(lat,lon),g={n:pl?pl.n:"Ma position",c:pl?pl.c:olcEncode(lat,lon),lat:pl?pl.lat:sn[0],lon:pl?pl.lon:sn[1],alt:null,tz:(pl&&pl.tz)||Intl.DateTimeFormat().resolvedOptions().timeZone,geo:true,named:!!pl};g.olc=olcEncode(g.lat,g.lon);
+  S.pos={lat:+lat.toFixed(3),lon:+lon.toFixed(3)};S.posT=Date.now();delete S.posNo;save();const sn=olcSnap(lat,lon),g={n:pl?pl.n:"Ma position",c:pl?pl.c:olcEncode(lat,lon),lat:pl?pl.lat:sn[0],lon:pl?pl.lon:sn[1],alt:null,tz:(pl&&pl.tz)||Intl.DateTimeFormat().resolvedOptions().timeZone,geo:true,named:!!pl};g.olc=olcEncode(g.lat,g.lon);if(pl&&pl.rg!==undefined)g.rg=pl.rg;
   const k2=CITIES.findIndex(c=>c.geo);
   if(k2>=0&&CITIES[k2].lat===g.lat&&CITIES[k2].lon===g.lon){S.city=k2;save();go("today");refresh(false);toast("📍 "+CITIES[k2].n);return}   // même lieu
   if(k2>=0)CITIES.splice(k2,1);
@@ -1634,7 +1651,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)FX.pause();
 applyTheme();
 addEventListener("online",()=>refresh(false));
 setInterval(()=>{if(!document.hidden)refresh(false)},60000); // re-rendu chaque minute ; nouvelle requête seulement si le cache (1 h) a expiré
-refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].includes(hv))go(hv);
+setTimeout(regionize,1500);refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].includes(hv))go(hv);
 
 ["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",ev=>{if(ev.touches.length>1||(ev.scale&&ev.scale!==1))ev.preventDefault()},{passive:false});
