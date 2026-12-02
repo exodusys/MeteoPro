@@ -99,7 +99,7 @@ html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.tx
 .me{position:relative}.me i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#2f7bff;border:3px solid #fff;animation:mep 2s infinite}
 @keyframes mep{0%{box-shadow:0 0 0 0 rgba(47,123,255,.6)}70%{box-shadow:0 0 0 16px rgba(47,123,255,0)}100%{box-shadow:0 0 0 0 rgba(47,123,255,0)}}
 .x{background:none;border:0;color:var(--mut);font-size:16px;padding:8px;cursor:pointer;border-radius:10px}.x:active{background:var(--track)}
-.ld>:not(.top):not(h1):not(#status){opacity:.35;pointer-events:none}
+.ld>:not(.top):not(h1):not(#status){opacity:0;pointer-events:none}
 .seg{display:flex;background:var(--seg);border-radius:12px;padding:3px;margin-bottom:12px}
 .seg button{flex:1;background:none;border:0;color:var(--mut);padding:8px;border-radius:9px;font:600 12px Inter;cursor:pointer}
 .seg button.on{background:var(--segon);color:var(--txt)}
@@ -1477,7 +1477,13 @@ let swapPend=false;
 function fastSwap(){swapPend=true;document.body.classList.add("quick");FX.fast(5000);setTimeout(()=>{swapPend=false;document.body.classList.remove("quick")},9000)}
 async function refresh(force){
  const ci=S.city;
- if(!D||D.C!==CITIES[ci]){ld(true);status("Chargement des données MET Norway…");setCityName(CITIES[ci])}
+ if(!D||D.C!==CITIES[ci]){
+  /* au rechargement : on affiche tout de suite la dernière réponse gardée sur le téléphone (même périmée), puis on la met à jour en arrière-plan ;
+     la page vide « sans données » n'est jamais montrée */
+  const cc=mem.get(fcURL(CITIES[ci],"complete"));
+  if(cc&&cc.j){try{const C=CITIES[ci];RAW={ci,C,E:parseC(cc.j),sun:sunCalc(C)};QK[ci]=RAW.E;render();ld(false);status("");if(swapPend){swapPend=false;document.body.classList.remove("quick")}}catch(e){RAW=null;D=null;ld(true);status("Chargement des données MET Norway…");setCityName(CITIES[ci])}}
+  else{ld(true);status("Chargement des données MET Norway…");setCityName(CITIES[ci])}
+ }
  try{
   const raw=await fetchFull(ci);if(raw.C!==CITIES[S.city])return;
   RAW=raw;QK[ci]=raw.E;render();status("");ld(false);if(force)toast("Données actualisées");if(swapPend){swapPend=false;setTimeout(()=>document.body.classList.remove("quick"),1200)}
