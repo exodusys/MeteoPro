@@ -115,6 +115,7 @@ html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.tx
 .row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}.row:last-child{border:0}
 .tg{display:flex;background:var(--seg);border-radius:10px;padding:2px}.tg button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:8px;font:600 13px Inter;cursor:pointer}.tg button.on{background:var(--acc);color:var(--onacc)}
 .sw{width:48px;height:28px;border-radius:14px;background:var(--track2);position:relative;cursor:pointer;transition:.2s}.sw::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}.sw.on{background:#34c759}.sw.on::after{left:23px}
+body.kb nav{display:none}   /* clavier ouvert (champ de recherche) : la barre de menu ne remonte plus au-dessus du clavier */
 nav{position:fixed;bottom:0;left:0;right:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:var(--nav);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:10}
 nav .in{display:flex;max-width:520px;width:100%;justify-content:space-around}
 nav button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font:500 10px Inter;cursor:pointer;padding:6px 10px;border-radius:12px;transition:.2s}
@@ -1426,6 +1427,8 @@ function drawCities(){
  $("cityList").innerHTML=h;
 }
 $("searchX").onclick=()=>{const i=$("search");i.value="";i.dispatchEvent(new Event("input"));i.focus()};
+$("search").addEventListener("focus",()=>document.body.classList.add("kb"));
+$("search").addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement!==$("search"))document.body.classList.remove("kb")},60));
 $("search").onfocus=()=>{ensurePos().then(ok=>{const q=$("search").value.trim();if(ok&&q.length>=2&&VL){SR=searchLocal(q);SRs="ok";drawCities()}})};
 $("search").oninput=()=>{drawCities();clearTimeout(srT);const q=$("search").value.trim();if(q.length<2){SR=[];SRs="idle";return}SRs="loading";drawCities();srT=setTimeout(()=>searchOnline(q),120)};
 // ---- Plus Code (Open Location Code, Apache 2.0) : chaque lieu est ramené au centre de sa case de ~14 m → un point unique par lieu ----
