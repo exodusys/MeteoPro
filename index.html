@@ -1421,7 +1421,7 @@ function drawCities(){
   if(SRs=="loading")h+='<div class="note">Recherche…</div>';
   else if(SRs=="err")h+='<div class="note">Recherche impossible, vérifiez votre connexion.</div>';
   else if(!SR.length)h+='<div class="note">'+(VL?'Aucun résultat':'Liste des villes introuvable (fichier villes.json manquant ou connexion coupée).')+'</div>';
-  else h+=SR.map((r,k)=>{const dup=CITIES.some(c=>Math.abs(c.lat-r.latitude)<.02&&Math.abs(c.lon-r.longitude)<.02);return`<div class="city" onclick="addCity(${k})"><div><h3>${esc(r.name)}</h3><small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}${dup?" · déjà ajoutée":""}</small></div><div class="r"><b style="font-size:28px">${dup?"✓":"＋"}</b></div></div>`}).join("")+'<div class="note" style="font-size:11px">Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</div>';
+  else h+=SR.map((r,k)=>{const dup=CITIES.some(c=>Math.abs(c.lat-r.latitude)<.02&&Math.abs(c.lon-r.longitude)<.02);return`<div class="city" onclick="addCity(${k})"><div><h3>${esc(r.name)}</h3><small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}${r.dist!=null?" · "+(r.dist<10?r.dist.toFixed(1):Math.round(r.dist).toLocaleString("fr-FR"))+" km":""}${dup?" · déjà ajoutée":""}</small></div><div class="r"><b style="font-size:28px">${dup?"✓":"＋"}</b></div></div>`}).join("")+'<div class="note" style="font-size:11px">Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</div>';
  }
  $("cityList").innerHTML=h;
 }
@@ -1453,9 +1453,13 @@ function loadVilles(){if(VL)return Promise.resolve(VL);
 const normQ=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
 const regionName=cc=>{try{return new Intl.DisplayNames(["fr"],{type:"region"}).of(cc)||cc}catch(e){return cc}};
 function cityOf(e){const p=olcSnap(e[4],e[5]);return{name:e[0],admin1:VL.a[e[3]]||"",country:regionName(e[2]),latitude:p[0],longitude:p[1],timezone:VL.tz[e[6]]||"UTC"}}
-function searchLocal(q){const n=normQ(q);if(n.length<2)return[];const out=[];
- for(const e of VL.d){const f=e[1];let sc=0;if(f.includes("|"+n))sc=3;else if(f.includes(" "+n))sc=2;else if(n.length>=3&&f.includes(n))sc=1;if(sc)out.push([sc,e])}
- out.sort((x,y)=>y[0]-x[0]||y[1][7]-x[1][7]);return out.slice(0,8).map(o=>cityOf(o[1]))}
+function refPos(){if(S.pos&&isFinite(S.pos.lat)&&isFinite(S.pos.lon))return S.pos;const g=CITIES.find(c=>c.geo);return g?{lat:g.lat,lon:g.lon}:null}
+function distKm(la,lo,la2,lo2){const k=Math.cos((la+la2)/2*Math.PI/180),dy=(la2-la)*111.2,dx=(lo2-lo)*111.2*k;return Math.sqrt(dx*dx+dy*dy)}
+function searchLocal(q){const n=normQ(q);if(n.length<2)return[];const out=[],ref=refPos();
+ for(const e of VL.d){const f=e[1];let sc=0;if(f.includes("|"+n))sc=3;else if(f.includes(" "+n))sc=2;else if(n.length>=3&&f.includes(n))sc=1;if(sc)out.push([sc,e,ref?distKm(ref.lat,ref.lon,e[4],e[5]):0])}
+ /* avec une position connue : du plus proche au plus lointain (à pertinence égale du nom) ; sinon par population */
+ out.sort(ref?(x,y)=>y[0]-x[0]||x[2]-y[2]:(x,y)=>y[0]-x[0]||y[1][7]-x[1][7]);
+ return out.slice(0,8).map(o=>{const c=cityOf(o[1]);if(ref)c.dist=o[2];return c})}
 function nearestCity(la,lo,maxKm){if(!VL)return null;let best=null,bd=1e9;const k=Math.cos(la*Math.PI/180);
  for(const e of VL.d){const dy=(e[4]-la)*111.2,dx=(e[5]-lo)*111.2*k,d=dx*dx+dy*dy;if(d<bd){bd=d;best=e}}
  return best&&Math.sqrt(bd)<=maxKm?cityOf(best):null}
@@ -1530,7 +1534,7 @@ function locate(){
   /* 1) ville de la liste la plus proche (≤ 40 km) : même point unique que la recherche ; 2) sinon nom via OpenStreetMap (1 requête) */
   let pl=null;try{await loadVilles();const c=nearestCity(lat,lon,40);if(c)pl={n:c.name,c:c.country,lat:c.latitude,lon:c.longitude,tz:c.timezone};
    if(!pl){const o=await placeOf(lat,lon);if(o){const p=olcSnap(o.lat,o.lon);pl={n:o.n,c:o.c,lat:p[0],lon:p[1]}}}}catch(e){}finally{clearInterval(iv)}
-  const sn=olcSnap(lat,lon),g={n:pl?pl.n:"Ma position",c:pl?pl.c:olcEncode(lat,lon),lat:pl?pl.lat:sn[0],lon:pl?pl.lon:sn[1],alt:null,tz:(pl&&pl.tz)||Intl.DateTimeFormat().resolvedOptions().timeZone,geo:true,named:!!pl};g.olc=olcEncode(g.lat,g.lon);
+  S.pos={lat:+lat.toFixed(3),lon:+lon.toFixed(3)};save();const sn=olcSnap(lat,lon),g={n:pl?pl.n:"Ma position",c:pl?pl.c:olcEncode(lat,lon),lat:pl?pl.lat:sn[0],lon:pl?pl.lon:sn[1],alt:null,tz:(pl&&pl.tz)||Intl.DateTimeFormat().resolvedOptions().timeZone,geo:true,named:!!pl};g.olc=olcEncode(g.lat,g.lon);
   const k2=CITIES.findIndex(c=>c.geo);
   if(k2>=0&&CITIES[k2].lat===g.lat&&CITIES[k2].lon===g.lon){S.city=k2;save();go("today");refresh(false);toast("📍 "+CITIES[k2].n);return}   // même lieu
   if(k2>=0)CITIES.splice(k2,1);
