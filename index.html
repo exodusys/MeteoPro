@@ -1426,6 +1426,7 @@ function drawCities(){
  $("cityList").innerHTML=h;
 }
 $("searchX").onclick=()=>{const i=$("search");i.value="";i.dispatchEvent(new Event("input"));i.focus()};
+$("search").onfocus=()=>{ensurePos().then(ok=>{const q=$("search").value.trim();if(ok&&q.length>=2&&VL){SR=searchLocal(q);SRs="ok";drawCities()}})};
 $("search").oninput=()=>{drawCities();clearTimeout(srT);const q=$("search").value.trim();if(q.length<2){SR=[];SRs="idle";return}SRs="loading";drawCities();srT=setTimeout(()=>searchOnline(q),120)};
 // ---- Plus Code (Open Location Code, Apache 2.0) : chaque lieu est ramené au centre de sa case de ~14 m → un point unique par lieu ----
 const OLC_A="23456789CFGHJMPQRVWX";
@@ -1453,6 +1454,18 @@ function loadVilles(){if(VL)return Promise.resolve(VL);
 const normQ=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
 const regionName=cc=>{try{return new Intl.DisplayNames(["fr"],{type:"region"}).of(cc)||cc}catch(e){return cc}};
 function cityOf(e){const p=olcSnap(e[4],e[5]);return{name:e[0],admin1:VL.a[e[3]]||"",country:regionName(e[2]),latitude:p[0],longitude:p[1],timezone:VL.tz[e[6]]||"UTC"}}
+/* position pour le tri par distance : demandée automatiquement quand on touche le champ de recherche (une fois par heure au plus) ; refusée → on n'insiste pas pendant 24 h */
+let posP=null;
+function ensurePos(){
+ const now=Date.now();
+ if(!navigator.geolocation||posP)return posP||Promise.resolve(false);
+ if(S.pos&&S.posT&&now-S.posT<36e5)return Promise.resolve(true);
+ if(S.posNo&&now-S.posNo<864e5)return Promise.resolve(false);
+ return posP=new Promise(res=>{
+  navigator.geolocation.getCurrentPosition(p=>{S.pos={lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)};S.posT=Date.now();delete S.posNo;save();res(true)},
+   e=>{if(e&&e.code===1){S.posNo=Date.now();save()}res(false)},{enableHighAccuracy:false,timeout:8000,maximumAge:36e5});
+ }).finally(()=>{posP=null});
+}
 function refPos(){if(S.pos&&isFinite(S.pos.lat)&&isFinite(S.pos.lon))return S.pos;const g=CITIES.find(c=>c.geo);return g?{lat:g.lat,lon:g.lon}:null}
 function distKm(la,lo,la2,lo2){const k=Math.cos((la+la2)/2*Math.PI/180),dy=(la2-la)*111.2,dx=(lo2-lo)*111.2*k;return Math.sqrt(dx*dx+dy*dy)}
 function searchLocal(q){const n=normQ(q);if(n.length<2)return[];const out=[],ref=refPos();
@@ -1534,7 +1547,7 @@ function locate(){
   /* 1) ville de la liste la plus proche (≤ 40 km) : même point unique que la recherche ; 2) sinon nom via OpenStreetMap (1 requête) */
   let pl=null;try{await loadVilles();const c=nearestCity(lat,lon,40);if(c)pl={n:c.name,c:c.country,lat:c.latitude,lon:c.longitude,tz:c.timezone};
    if(!pl){const o=await placeOf(lat,lon);if(o){const p=olcSnap(o.lat,o.lon);pl={n:o.n,c:o.c,lat:p[0],lon:p[1]}}}}catch(e){}finally{clearInterval(iv)}
-  S.pos={lat:+lat.toFixed(3),lon:+lon.toFixed(3)};save();const sn=olcSnap(lat,lon),g={n:pl?pl.n:"Ma position",c:pl?pl.c:olcEncode(lat,lon),lat:pl?pl.lat:sn[0],lon:pl?pl.lon:sn[1],alt:null,tz:(pl&&pl.tz)||Intl.DateTimeFormat().resolvedOptions().timeZone,geo:true,named:!!pl};g.olc=olcEncode(g.lat,g.lon);
+  S.pos={lat:+lat.toFixed(3),lon:+lon.toFixed(3)};S.posT=Date.now();delete S.posNo;save();const sn=olcSnap(lat,lon),g={n:pl?pl.n:"Ma position",c:pl?pl.c:olcEncode(lat,lon),lat:pl?pl.lat:sn[0],lon:pl?pl.lon:sn[1],alt:null,tz:(pl&&pl.tz)||Intl.DateTimeFormat().resolvedOptions().timeZone,geo:true,named:!!pl};g.olc=olcEncode(g.lat,g.lon);
   const k2=CITIES.findIndex(c=>c.geo);
   if(k2>=0&&CITIES[k2].lat===g.lat&&CITIES[k2].lon===g.lon){S.city=k2;save();go("today");refresh(false);toast("📍 "+CITIES[k2].n);return}   // même lieu
   if(k2>=0)CITIES.splice(k2,1);
