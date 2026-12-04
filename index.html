@@ -109,6 +109,7 @@ html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.tx
 .legend{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:10px}.legend span{flex:1}
 .search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:13px 16px;font:15px Inter;margin-bottom:14px;outline:none}
 .search::placeholder{color:var(--mut)}.swrap{position:relative;margin-bottom:14px}.swrap .search{margin-bottom:0;padding-right:44px}.sx{display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:var(--line);color:var(--mut);align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.search:not(:placeholder-shown)+.sx{display:flex}.search::-webkit-search-cancel-button{display:none}
+.arrd{display:none;justify-content:center;color:var(--mut);margin:-4px 0 8px}
 .city{display:flex;justify-content:space-between;align-items:center;padding:16px;border-radius:20px;margin-bottom:10px;cursor:pointer;background:linear-gradient(120deg,var(--city1),var(--city2));border:1px solid var(--line);transition:transform .2s}
 .city{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.city:active{transform:scale(.98)}.city.drag{position:relative;z-index:5;transition:none;transform:scale(1.03);box-shadow:0 14px 34px rgba(0,0,0,.4);opacity:.97}.city.drag{touch-action:none}.city.cur{border-color:#ff453a}
 .city h3{font-size:18px;font-weight:600}.city small{color:var(--mut);font-size:12px}
@@ -184,8 +185,10 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
 <section class="view" id="v-cities">
   <h1 style="font-size:28px;font-weight:700;margin-bottom:14px">Villes</h1>
   <button class="icbtn" style="width:100%;margin-bottom:12px;height:44px;font:600 14px Inter;display:flex;align-items:center;justify-content:center;gap:8px" onclick="locate()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>Utiliser ma ville la plus proche</button>
+  <div class="arrd" id="arr1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></div>
   <div id="geoCard" style="margin-bottom:12px"></div>
   <div class="swrap"><input class="search" id="search" placeholder="🔍 Rechercher une ville…" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="search"><button type="button" class="sx" id="searchX" aria-label="Effacer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="arrd" id="arr2"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></div>
   <div id="cityList"></div>
 </section>
 
@@ -1428,7 +1431,7 @@ function drawCities(){
   else if(!SR.length)h+='<div class="note">'+(VL?'Aucun résultat':'Liste des villes introuvable (fichier villes.json manquant ou connexion coupée).')+'</div>';
   else h+=SR.map((r,k)=>{const dup=CITIES.some(c=>Math.abs(c.lat-r.latitude)<.02&&Math.abs(c.lon-r.longitude)<.02);return`<div class="city" onclick="addCity(${k})"><div><h3>${esc(r.name)}</h3><small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}${r.dist!=null?" · "+(r.dist<10?r.dist.toFixed(1):Math.round(r.dist).toLocaleString("fr-FR"))+" km":""}${dup?" · déjà ajoutée":""}</small></div><div class="r"><b style="font-size:28px">${dup?"✓":"＋"}</b></div></div>`}).join("")+'<div class="note" style="font-size:11px">Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</div>';
  }
- $("geoCard").innerHTML=G;$("cityList").innerHTML=h;
+ $("geoCard").innerHTML=G;$("arr1").style.display=G?"flex":"none";$("arr2").style.display=h&&!/class="note"/.test(h.slice(0,40))?"flex":"none";$("cityList").innerHTML=h;
 }
 $("searchX").onclick=()=>{const i=$("search");i.value="";i.dispatchEvent(new Event("input"));i.focus()};
 $("search").addEventListener("focus",()=>document.body.classList.add("kb"));
