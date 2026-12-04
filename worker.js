@@ -19,40 +19,91 @@ function takeSlot(st, now) {
   st.n++;
   return Math.max(0, st.w - now);   // ms à attendre avant de partir (0 = tout de suite)
 }
-/* Statistiques globales (tous les utilisateurs, depuis minuit UTC) : requêtes envoyées à MET, réponses servies par le cache, pic par seconde. */
+/* ---------- Statistiques globales (tous les utilisateurs, depuis minuit UTC ; aucune donnée personnelle : seulement des compteurs et des positions arrondies à ~1 km) ---------- */
 const day = () => new Date().toISOString().slice(0, 10);
-function bump(S, kind, now) {
-  if (S.day !== day()) { S.day = day(); S.met = 0; S.hit = 0; S.peak = 0; }
-  if (kind === "met") S.met++; else if (kind === "hit") S.hit++;
+const freshDay = d => ({ day: d, req: 0, st: { HIT: 0, MISS: 0, REVALIDATED: 0, COALESCED: 0 }, stale: 0, route: {}, up: {}, met: 0, hit: 0, err: 0,
+  ums: 0, un: 0, umax: 0, ms: 0, mn: 0, msmax: 0, delayed: 0, wmax: 0, peak: 0, h: Array.from({ length: 24 }, () => [0, 0, 0]) });   // h[heure UTC] = [envoyées à MET, servies par le cache, erreurs]
+const month = () => new Date().toISOString().slice(0, 7);
+const freshTotal = () => ({ req: 0, met: 0, hit: 0, err: 0, ums: 0, un: 0, ms: 0, mn: 0, since: Date.now() });
+class Agg {
+  constructor() { this.M = {}; this.T = freshTotal(); this.S = freshDay(day()); this.hist = []; this.P = {}; this.np = 0; this.since = Date.now(); this.last = {}; this.dirty = false; this.pdirty = false; }
+  roll() {
+    const d = day(); if (this.S.day === d) return;
+    const s = this.S; this.hist.push({ d: s.day, req: s.req, met: s.met, hit: s.hit, err: s.err, places: this.np }); if (this.hist.length > 62) this.hist.shift();
+    this.S = freshDay(d); this.P = {}; this.np = 0; this.pdirty = true;
+  }
+  mon() {   // compteurs du mois en cours (24 mois conservés)
+    const k = month(); if (!this.M[k]) { this.M[k] = { req: 0, met: 0, hit: 0, err: 0 }; const ks = Object.keys(this.M).sort(); while (ks.length > 24) delete this.M[ks.shift()]; }
+    return this.M[k];
+  }
+  reset(scope) {   // « day » : jours (aujourd'hui + historique) · « month » : mois · « total » : statistique générale · « all » : tout
+    if (scope === "day" || scope === "all") { this.S = freshDay(day()); this.hist = []; this.P = {}; this.np = 0; this.pdirty = true; }
+    if (scope === "month" || scope === "all") this.M = {};
+    if (scope === "total" || scope === "all") this.T = freshTotal();
+    if (scope === "all") this.last = {};
+    this.dirty = true;
+  }
+  slot(wait, n) {   // une requête vers MET vient d'obtenir sa place
+    this.roll(); const S = this.S; S.met++; this.T.met++; this.mon().met++; S.h[new Date().getUTCHours()][0]++;
+    if (wait > 0) { S.delayed++; if (wait > S.wmax) S.wmax = wait; S.peak = Math.max(S.peak, MET_PER_SEC); } else if (n > S.peak) S.peak = n;
+    this.last.met = Date.now(); this.dirty = true;
+  }
+  ev(i) {   // une requête d'un utilisateur vient d'être traitée
+    this.roll(); const S = this.S, hr = new Date().getUTCHours(), M = this.mon(), T = this.T; S.req++; T.req++; M.req++;
+    if (i.st === "HIT" || i.st === "COALESCED") { T.hit++; M.hit++; }
+    if (i.err) { T.err++; M.err++; }
+    if (i.ums != null) { T.ums += i.ums; T.un++; }
+    if (i.ms != null) { T.ms += i.ms; T.mn++; }
+    if (S.st[i.st] != null) S.st[i.st]++;
+    if (i.stale) S.stale++;
+    if (i.route) S.route[i.route] = (S.route[i.route] || 0) + 1;
+    if (i.st === "HIT" || i.st === "COALESCED") { S.hit++; S.h[hr][1]++; }
+    if (i.us != null) { const k = i.us >= 500 ? "5xx" : String(i.us); S.up[k] = (S.up[k] || 0) + 1; }
+    if (i.ums != null) { S.ums += i.ums; S.un++; if (i.ums > S.umax) S.umax = i.ums; }
+    if (i.ms != null) { S.ms += i.ms; S.mn++; if (i.ms > S.msmax) S.msmax = i.ms; }
+    if (i.err) { S.err++; S.h[hr][2]++; this.last.err = { t: Date.now(), s: i.err, m: String(i.msg || "").slice(0, 120) }; }
+    if (i.key && !this.P[i.key] && this.np < 3000) { this.P[i.key] = 1; this.np++; this.pdirty = true; }
+    this.dirty = true;
+  }
+  json(cur) {
+    this.roll();
+    return { ...this.S, hist: this.hist, months: this.M, total: this.T, places: this.np, since: this.since, last: this.last, cur, now: Date.now(),
+      cfg: { limit: MET_PER_SEC, maxWait: MAX_WAIT, ttlH: 3, staleH: 6, coordDec: COORD_DEC, minNordic: 3 } };
+  }
 }
-export class Limiter {   // Durable Object unique « met » : un seul exemplaire dans le monde, donc compteurs partagés par tous les isolats
+export class Limiter {   // Durable Object unique « met » : un seul exemplaire dans le monde, donc limiteur et compteurs partagés par tous les isolats
   constructor(state) {
-    this.state = state; this.st = { w: null, n: 0 }; this.S = { day: day(), met: 0, hit: 0, peak: 0 };
-    state.blockConcurrencyWhile(async () => { const v = await state.storage.get("S"); if (v) this.S = v; });
+    this.state = state; this.st = { w: null, n: 0 }; this.A = new Agg();
+    state.blockConcurrencyWhile(async () => {
+      const a = await state.storage.get("A");
+      if (a) { Object.assign(this.A, { S: a.S, hist: a.hist, since: a.since, last: a.last, np: a.np, M: a.M || {}, T: a.T || freshTotal() }); this.A.P = (await state.storage.get("P")) || {}; }
+    });
+  }
+  save() {
+    const A = this.A;
+    if (A.dirty) { this.state.storage.put("A", { S: A.S, hist: A.hist, since: A.since, last: A.last, np: A.np, M: A.M, T: A.T }); A.dirty = false; }
+    if (A.pdirty) { this.state.storage.put("P", A.P); A.pdirty = false; }
   }
   async fetch(req) {
     const p = new URL(req.url).pathname, now = Date.now();
-    if (p === "/hit") { bump(this.S, "hit", now); this.state.storage.put("S", this.S); return new Response("ok"); }
-    if (p === "/stats") {
-      bump(this.S, "", now);
-      const cur = this.st.w != null && now < this.st.w + 1000 ? this.st.n : 0;
-      return new Response(JSON.stringify({ ...this.S, cur, limit: MET_PER_SEC, now }), { headers: { "Content-Type": "application/json" } });
-    }
-    const wait = takeSlot(this.st, now); bump(this.S, "met", now);
-    if (wait === 0 && this.st.n > this.S.peak) this.S.peak = this.st.n;
-    else if (wait > 0) this.S.peak = Math.max(this.S.peak, MET_PER_SEC);
-    this.state.storage.put("S", this.S);
+    if (p === "/reset") { this.A.reset(new URL(req.url).searchParams.get("scope")); this.save(); return new Response("ok"); }
+    if (p === "/ev") { this.A.ev(await req.json()); this.save(); return new Response("ok"); }
+    if (p === "/stats") { const cur = this.st.w != null && now < this.st.w + 1000 ? this.st.n : 0; return new Response(JSON.stringify(this.A.json(cur)), { headers: { "Content-Type": "application/json" } }); }
+    const wait = takeSlot(this.st, now); this.A.slot(wait, this.st.n); this.save();
     return new Response(String(wait));
   }
 }
-const localSt = { w: null, n: 0 }, localS = { day: day(), met: 0, hit: 0, peak: 0 };   // repli si le Durable Object n'est pas configuré (limite alors par isolat seulement)
+const localSt = { w: null, n: 0 }, localA = new Agg();   // repli si le Durable Object n'est pas configuré (limite et compteurs alors par isolat seulement)
+const stub = env => env.LIMITER.get(env.LIMITER.idFromName("met"));
 async function metSlot(env) {
   let wait;
-  if (env.LIMITER) { const r = await env.LIMITER.get(env.LIMITER.idFromName("met")).fetch("https://limiter/"); wait = +(await r.text()); }
-  else { wait = takeSlot(localSt, Date.now()); bump(localS, "met"); localS.peak = Math.max(localS.peak, localSt.n); }
+  if (env.LIMITER) wait = +(await (await stub(env).fetch("https://limiter/")).text());
+  else { wait = takeSlot(localSt, Date.now()); localA.slot(wait, localSt.n); }
   if (wait > MAX_WAIT) throw Object.assign(new Error("MET : file d'attente pleine"), { status: 429 });
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
-}     // coalescence des requêtes identiques dans un même isolat
+}
+function sendEv(env, ctx, info) { if (env.LIMITER) ctx.waitUntil(stub(env).fetch("https://limiter/ev", { method: "POST", body: JSON.stringify(info) }).catch(() => {})); else localA.ev(info); }
+const shortRoute = r => r.replace("locationforecast/2.0/", "prévisions ").replace("sunrise/3.0/sun", "lever/coucher du soleil");
 
 /* Durées minimales MET (Locationforecast) : 30 min région nordique, 3 h ailleurs. Ici on garde 3 h partout (voir minTtl). */
 function nordic(lat, lon) {
@@ -86,8 +137,8 @@ function corsHeaders(origin, env) {
     h.set("Access-Control-Allow-Origin", origin);
     h.set("Vary", "Origin");
   }
-  h.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-  h.set("Access-Control-Allow-Headers", "Accept, If-Modified-Since");
+  h.set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS");
+  h.set("Access-Control-Allow-Headers", "Accept, If-Modified-Since, Content-Type, X-Key");
   h.set("Access-Control-Expose-Headers", "Expires, Last-Modified, X-Cache");
   h.set("Access-Control-Max-Age", "86400");
   return h;
@@ -100,16 +151,17 @@ async function fromUpstream(route, o, old, env) {
   if (old && old.lm) h["If-Modified-Since"] = old.lm;
   const target = BASE + route + "?" + o.toString();
   await metSlot(env);   // 18 requêtes par seconde maximum vers api.met.no
-  const r = await fetch(target, { headers: h });
-  const now = Date.now();
+  const t0 = Date.now(); let r;
+  try { r = await fetch(target, { headers: h }); } catch (err) { throw Object.assign(err, { ums: Date.now() - t0 }); }
+  const ums = Date.now() - t0, us = r.status, now = Date.now();
   const lat = +o.get("lat"), lon = +o.get("lon");
   const ttl = () => {
     const e = Date.parse(r.headers.get("expires") || "");
     return Math.max(isFinite(e) ? e - now : 0, minTtl(route, lat, lon)) + Math.random() * 2 * 60e3;
   };
-  if (r.status === 304 && old) return { ...old, exp: now + ttl(), fresh: true };
-  if (!r.ok) throw Object.assign(new Error("MET " + r.status), { status: r.status });
-  return { body: await r.text(), ctype: r.headers.get("content-type") || "application/json", lm: r.headers.get("last-modified") || "", exp: now + ttl(), fresh: true };
+  if (r.status === 304 && old) return { ...old, exp: now + ttl(), fresh: true, ums, us };
+  if (!r.ok) throw Object.assign(new Error("MET " + r.status), { status: r.status, ums, us });
+  return { body: await r.text(), ctype: r.headers.get("content-type") || "application/json", lm: r.headers.get("last-modified") || "", exp: now + ttl(), fresh: true, ums, us };
 }
 
 async function load(route, o, env, ctx) {
@@ -132,7 +184,7 @@ async function load(route, o, env, ctx) {
       ctx.waitUntil(cache.put(key, res));
       return e;
     } catch (err) {
-      if (old && Date.now() - old.exp < STALE_EXTRA) return { ...old, exp: Date.now() + 60e3, stale: true };   // MET en panne : version périmée
+      if (old && Date.now() - old.exp < STALE_EXTRA) return { ...old, exp: Date.now() + 60e3, stale: true, ums: err.ums, us: err.us };   // MET en panne : version périmée
       throw err;
     }
   })().finally(() => inflight.delete(k));
@@ -146,23 +198,35 @@ export default {
     const cors = corsHeaders(origin, env);
     const corsOK = !origin || cors.has("Access-Control-Allow-Origin");
     if (req.method === "OPTIONS") return new Response(null, { status: corsOK ? 204 : 403, headers: cors });
-    if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405, Object.fromEntries(cors));
+    if (req.method !== "GET" && req.method !== "HEAD" && !(req.method === "POST" && new URL(req.url).pathname === "/stats/reset")) return json({ error: "method" }, 405, Object.fromEntries(cors));
     if (!corsOK) return json({ error: "origin non autorisée" }, 403, {});
     const url = new URL(req.url);
     const route = url.pathname.replace(/^\/+/, "");
     if (route === "") return new Response("Météo Pro proxy · données : MET Norway (CC BY 4.0)", { headers: cors });
+    if (route === "stats/reset") {   // réinitialisation des statistiques : protégée par le secret STATS_KEY (variable secrète Cloudflare)
+      const ch = Object.fromEntries(cors);
+      if (req.method !== "POST") return json({ error: "method" }, 405, ch);
+      if (!env.STATS_KEY) return json({ error: "STATS_KEY non configurée sur le Worker" }, 403, ch);
+      if (req.headers.get("X-Key") !== env.STATS_KEY) { await new Promise(r => setTimeout(r, 800)); return json({ error: "mot de passe incorrect" }, 401, ch); }
+      let b = {}; try { b = await req.json(); } catch (e) {}
+      if (!["day", "month", "total", "all"].includes(b.scope)) return json({ error: "scope invalide" }, 400, ch);
+      if (env.LIMITER) await stub(env).fetch("https://limiter/reset?scope=" + b.scope); else localA.reset(b.scope);
+      return json({ ok: true, scope: b.scope }, 200, ch);
+    }
     if (route === "stats") {   // statistiques publiques (aucune donnée personnelle) pour les Réglages de l'appli
       let j;
-      if (env.LIMITER) j = await (await env.LIMITER.get(env.LIMITER.idFromName("met")).fetch("https://limiter/stats")).json();
-      else { bump(localS, ""); j = { ...localS, cur: localSt.w != null && Date.now() < localSt.w + 1000 ? localSt.n : 0, limit: MET_PER_SEC, now: Date.now(), local: true }; }
+      if (env.LIMITER) j = await (await stub(env).fetch("https://limiter/stats")).json();
+      else j = { ...localA.json(localSt.w != null && Date.now() < localSt.w + 1000 ? localSt.n : 0), local: true };
       return json(j, 200, { ...Object.fromEntries(cors), "Cache-Control": "public, max-age=10" });
     }
     if (!ROUTES[route]) return json({ error: "route inconnue" }, 404, Object.fromEntries(cors));
     const o = normalize(route, url.searchParams);
     if (!o) return json({ error: "paramètres invalides" }, 400, Object.fromEntries(cors));
+    const t0 = Date.now(), sr = shortRoute(route), key = o.get("lat") + "," + o.get("lon");
     try {
       const { e, st } = await load(route, o, env, ctx);
-      if (st === "HIT" && route.startsWith("locationforecast")) { if (env.LIMITER) ctx.waitUntil(env.LIMITER.get(env.LIMITER.idFromName("met")).fetch("https://limiter/hit")); else bump(localS, "hit"); }
+      const own = st === "MISS" || st === "REVALIDATED";   // seule la requête qui a interrogé MET compte sa durée et son code de réponse
+      sendEv(env, ctx, { st, route: sr, key, ms: Date.now() - t0, stale: !!e.stale, ums: own ? e.ums : null, us: own ? e.us : null });
       const h = new Headers(cors);
       h.set("Expires", new Date(e.exp).toUTCString());
       h.set("Cache-Control", "public, max-age=" + Math.max(0, Math.floor((e.exp - Date.now()) / 1000)));
@@ -173,6 +237,7 @@ export default {
       h.set("Content-Type", e.ctype || "application/json");
       return new Response(req.method === "HEAD" ? null : e.body, { status: 200, headers: h });
     } catch (err) {
+      sendEv(env, ctx, { st: "ERR", route: sr, key, ms: Date.now() - t0, err: err.status || 500, msg: err.message, ums: err.ums, us: err.us });
       const s = err.status === 429 || err.status === 403 ? 503 : 502;
       return json({ error: String(err.message || err) }, s, { ...Object.fromEntries(cors), "Retry-After": "300" });
     }
