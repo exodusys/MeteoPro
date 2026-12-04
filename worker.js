@@ -19,10 +19,12 @@ function takeSlot(st, now) {
   st.n++;
   return Math.max(0, st.w - now);   // ms à attendre avant de partir (0 = tout de suite)
 }
-/* ---------- Statistiques globales (tous les utilisateurs, depuis minuit UTC ; aucune donnée personnelle : seulement des compteurs et des positions arrondies à ~1 km) ---------- */
-const day = () => new Date().toISOString().slice(0, 10);
-const month = () => new Date().toISOString().slice(0, 7);
-/* même structure pour le jour, le mois et le total : h[heure UTC] = [envoyées à MET, servies par le cache, erreurs] */
+/* ---------- Statistiques globales (tous les utilisateurs, depuis minuit UTC+1 ; aucune donnée personnelle : seulement des compteurs et des positions arrondies à ~1 km) ---------- */
+const TZ_MS = 3600e3;   // heure des stats : UTC+1 (fixe, sans heure d'été)
+const loc = () => new Date(Date.now() + TZ_MS);
+const day = () => loc().toISOString().slice(0, 10);
+const month = () => loc().toISOString().slice(0, 7);
+/* même structure pour le jour, le mois et le total : h[heure UTC+1] = [envoyées à MET, servies par le cache, erreurs] */
 const freshDay = d => ({ day: d, req: 0, st: { HIT: 0, MISS: 0, REVALIDATED: 0, COALESCED: 0 }, stale: 0, route: {}, up: {}, met: 0, hit: 0, err: 0,
   ums: 0, un: 0, umax: 0, ms: 0, mn: 0, msmax: 0, views: 0, users: 0, delayed: 0, wmax: 0, peak: 0, places: 0, ctry: {}, h: Array.from({ length: 24 }, () => [0, 0, 0]) });
 const norm = (o, d) => Object.assign(freshDay(d), o || {});
@@ -62,12 +64,12 @@ class Agg {
   }
   view() { this.roll(); this.S.views++; this.mon().views++; this.T.views++; this.dirty = true; }   // consultation de la page de statistiques
   slot(wait, n) {   // une requête vers MET vient d'obtenir sa place
-    this.roll(); const hr = new Date().getUTCHours();
+    this.roll(); const hr = loc().getUTCHours();
     for (const t of [this.S, this.mon(), this.T]) addSlot(t, wait, n, hr);
     this.last.met = Date.now(); this.dirty = true;
   }
   ev(i) {   // une requête d'un utilisateur vient d'être traitée
-    this.roll(); const hr = new Date().getUTCHours(), M = this.mon();
+    this.roll(); const hr = loc().getUTCHours(), M = this.mon();
     for (const t of [this.S, M, this.T]) addEv(t, i, hr);
     if (i.err) this.last.err = { t: Date.now(), s: i.err, m: String(i.msg || "").slice(0, 120) };
     if (i.key) {   // lieux distincts (arrondis à ~1 km) : jour, mois, total

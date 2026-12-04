@@ -124,10 +124,10 @@ function draw(j){
  const days=[{d:D.day,views:D.views,req:D.req,met:D.met,hit:D.hit,err:D.err,places:D.places},...(j.hist||[]).slice().reverse()].slice(0,31);
  const ks=Object.keys(j.months||{}).sort().reverse().slice(0,12),mtab=tbl(["Mois","Vues","Requêtes","MET","Cache","Err.","Lieux"],ks.length?ks.map(k=>line({m:mlab(k),...j.months[k]},"m")):['<tr><td colspan="7">Aucune donnée</td></tr>']);
  const T=j.total,mk=j.month&&j.month.day;
- document.getElementById("app-ctry").innerHTML=ctryBlock("Aujourd’hui · "+esc(D.day)+" (UTC)",D)+ctryBlock("Mois en cours"+(mk?" · "+mlab(mk):""),j.month)+ctryBlock("Depuis le début",T)+'<div class="foot" style="text-align:left">Pays vu par Cloudflare à partir de la connexion de l’utilisateur (une VPN peut le fausser). Aucune adresse IP n’est conservée. Les compteurs se remettent à zéro avec les réinitialisations Jour, Mois et Global.</div>';
- document.getElementById("app-day").innerHTML=render(D,j,{title:"Aujourd’hui · "+esc(D.day)+" (UTC)",hours:"Par heure aujourd’hui (heure UTC)",tt:"Les 31 derniers jours",table:tbl(["Jour","Vues","Requêtes","MET","Cache","Err.","Lieux"],days.map(x=>line(x,"d")))});
- document.getElementById("app-month").innerHTML=render(j.month,j,{title:"Mois en cours"+(mk?" · "+mlab(mk):""),hours:"Par heure ce mois-ci (cumul, heure UTC)",tt:"Mois par mois",table:mtab});
- document.getElementById("app-total").innerHTML=render(T,j,{title:"Depuis le "+new Date(T.since||j.since).toLocaleDateString("fr-FR")+" ("+dur(j.now-(T.since||j.since))+")",hours:"Par heure depuis le début (cumul, heure UTC)",tt:"Mois par mois",table:mtab});
+ document.getElementById("app-ctry").innerHTML=ctryBlock("Aujourd’hui · "+esc(D.day)+" (UTC+1)",D)+ctryBlock("Mois en cours"+(mk?" · "+mlab(mk):""),j.month)+ctryBlock("Depuis le début",T)+'<div class="foot" style="text-align:left">Pays vu par Cloudflare à partir de la connexion de l’utilisateur (une VPN peut le fausser). Aucune adresse IP n’est conservée. Les compteurs se remettent à zéro avec les réinitialisations Jour, Mois et Global.</div>';
+ document.getElementById("app-day").innerHTML=render(D,j,{title:"Aujourd’hui · "+esc(D.day)+" (UTC+1)",hours:"Par heure aujourd’hui (heure UTC+1)",tt:"Les 31 derniers jours",table:tbl(["Jour","Vues","Requêtes","MET","Cache","Err.","Lieux"],days.map(x=>line(x,"d")))});
+ document.getElementById("app-month").innerHTML=render(j.month,j,{title:"Mois en cours"+(mk?" · "+mlab(mk):""),hours:"Par heure ce mois-ci (cumul, heure UTC+1)",tt:"Mois par mois",table:mtab});
+ document.getElementById("app-total").innerHTML=render(T,j,{title:"Depuis le "+new Date(T.since||j.since).toLocaleDateString("fr-FR")+" ("+dur(j.now-(T.since||j.since))+")",hours:"Par heure depuis le début (cumul, heure UTC+1)",tt:"Mois par mois",table:mtab});
 }
 function tab(t){
  if(!["day","month","total","ctry"].includes(t))t="day";
