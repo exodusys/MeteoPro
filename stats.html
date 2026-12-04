@@ -43,7 +43,7 @@ button.rs{margin:0;padding:11px 6px;font-size:14px}
 <h2>Réinitialiser</h2><div class="list rbox" style="padding:12px 14px"><div class="sub" style="margin:0 0 10px">Mot de passe <code>STATS_KEY</code> du Worker. Action définitive.</div>
 <input type="password" class="key" placeholder="Mot de passe" autocomplete="off"><div class="g" style="margin-top:10px"><button class="rs" onclick="reset('total',this)">La stat générale</button><button class="rs" style="background:var(--bad)" onclick="reset('all',this)">Tout</button></div><div class="sub rm" style="margin:10px 0 0"></div></div></section>
 
-<button onclick="load(false)">Actualiser</button><div id="st"></div>
+<button onclick="load()">Actualiser</button><div id="st"></div>
 <div class="foot">Aucune donnée personnelle : seulement des compteurs et des lieux arrondis à environ 1 km.<br>Prévisions : MET Norway (CC BY 4.0).</div>
 </main>
 <script>
@@ -60,56 +60,41 @@ const legend='<div class="lg"><span><i style="background:var(--acc)"></i>MET</sp
 const tbl=(head,rows)=>'<div class="chart" style="overflow-x:auto"><table><tr>'+head.map(h=>`<th>${h}</th>`).join("")+'</tr>'+rows.join("")+'</table></div>';
 const line=(x,k)=>`<tr><td>${esc(x[k])}</td><td>${n(x.views)}</td><td>${n(x.req)}</td><td>${n(x.met)}</td><td>${pc(x.hit,x.req)}</td><td>${n(x.err)}</td>${x.places!=null?`<td>${n(x.places)}</td>`:""}</tr>`;
 const MN=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."],mlab=k=>MN[+k.slice(5)-1]+" "+k.slice(0,4);
-function drawDay(j){
- const tot=j.req,hit=j.hit,cfg=j.cfg||{},now=j.now;
- let h='<h2>Aujourd’hui · '+esc(j.day)+' (UTC)</h2><div class="g">'+
-  card("Requêtes reçues",n(tot),"par les utilisateurs")+card("Envoyées à MET",n(j.met),"appels réels vers api.met.no")+
-  card("Servies par le cache",n(hit),pc(hit,tot)+" des requêtes")+card("Erreurs",`<span class="${j.err?"bad":"ok"}">${n(j.err)}</span>`,pc(j.err,tot)+" des requêtes")+
-  card("Lieux distincts",n(j.places),"arrondis à ~1 km")+card("Version périmée servie",n(j.stale),"quand MET ne répond pas")+
-  card("Consultations de cette page",n(j.views),"ouvertures et actualisations manuelles")+card("Actualisations automatiques",n(j.auto),"toutes les 15 s par page ouverte")+'</div>';
+/* même contenu détaillé pour les trois sections : S = compteurs du jour, du mois ou du total */
+function render(S,j,o){
+ const tot=S.req,hit=S.hit,cfg=j.cfg||{},now=j.now;
+ let h='<h2>'+o.title+'</h2><div class="g">'+
+  card("Requêtes reçues",n(tot),"par les utilisateurs")+card("Envoyées à MET",n(S.met),"appels réels vers api.met.no")+
+  card("Servies par le cache",n(hit),pc(hit,tot)+" des requêtes")+card("Erreurs",`<span class="${S.err?"bad":"ok"}">${n(S.err)}</span>`,pc(S.err,tot)+" des requêtes")+
+  card("Lieux distincts",n(S.places),"arrondis à ~1 km")+card("Version périmée servie",n(S.stale),"quand MET ne répond pas")+
+  card("Consultations de cette page",n(S.views),"ouvertures et actualisations")+card("Réponse moyenne",S.mn?ms(S.ms/S.mn):"—","côté utilisateur")+'</div>';
  h+='<h2>Part servie par le cache</h2><div class="list bars">'+bar("Servies par le cache",hit,tot,"var(--ok)")+bar("Envoyées à MET",tot-hit,tot,"var(--acc)")+'</div>';
- h+='<h2>Origine des réponses</h2><div class="list bars">'+bar("Cache valide (HIT)",j.st.HIT,tot,"var(--ok)")+bar("Regroupées (COALESCED)",j.st.COALESCED,tot,"var(--ok)")+bar("Revalidées auprès de MET",j.st.REVALIDATED,tot)+bar("Nouvelles (MISS)",j.st.MISS,tot,"var(--warn)")+'</div>';
- h+='<h2>Limite de requêtes vers MET</h2><div class="g">'+card("Cette seconde",n(j.cur)+" / "+n(cfg.limit),"")+card("Pic du jour",n(j.peak)+" / "+n(cfg.limit),"par seconde")+
-  card("Requêtes retardées",n(j.delayed),pc(j.delayed,j.met)+" des appels MET")+card("Attente maximale",ms(j.wmax),"limite "+ms(cfg.maxWait||0))+'</div>';
- h+='<h2>Rapidité</h2><div class="list">'+row("Réponse moyenne (utilisateur)",j.mn?ms(j.ms/j.mn):"—")+row("Réponse la plus lente",j.mn?ms(j.msmax):"—")+row("MET : durée moyenne",j.un?ms(j.ums/j.un):"—")+row("MET : durée maximale",j.un?ms(j.umax):"—")+'</div>';
- const ups=Object.entries(j.up||{}).sort((a,b)=>a[0]<b[0]?-1:1),ut=ups.reduce((s,x)=>s+x[1],0);
- h+='<h2>Réponses de MET</h2><div class="list bars">'+(ups.length?ups.map(([k,v])=>bar(k==="200"?"200 · données reçues":k==="304"?"304 · inchangé":k==="429"?"429 · trop de requêtes":k==="403"?"403 · refusé":k==="5xx"?"5xx · panne MET":k,v,ut,k==="200"||k==="304"?"var(--ok)":"var(--bad)")).join(""):'<div class="row"><span>Aucun appel aujourd’hui</span><b>—</b></div>')+'</div>';
- const rs=Object.entries(j.route||{}).sort((a,b)=>b[1]-a[1]);
+ h+='<h2>Origine des réponses</h2><div class="list bars">'+bar("Cache valide (HIT)",S.st.HIT,tot,"var(--ok)")+bar("Regroupées (COALESCED)",S.st.COALESCED,tot,"var(--ok)")+bar("Revalidées auprès de MET",S.st.REVALIDATED,tot)+bar("Nouvelles (MISS)",S.st.MISS,tot,"var(--warn)")+'</div>';
+ h+='<h2>Limite de requêtes vers MET</h2><div class="g">'+card("Cette seconde",n(j.cur)+" / "+n(cfg.limit),"")+card("Pic par seconde",n(S.peak)+" / "+n(cfg.limit),"")+
+  card("Requêtes retardées",n(S.delayed),pc(S.delayed,S.met)+" des appels MET")+card("Attente maximale",ms(S.wmax),"limite "+ms(cfg.maxWait||0))+'</div>';
+ h+='<h2>Rapidité</h2><div class="list">'+row("Réponse moyenne (utilisateur)",S.mn?ms(S.ms/S.mn):"—")+row("Réponse la plus lente",S.mn?ms(S.msmax):"—")+row("MET : durée moyenne",S.un?ms(S.ums/S.un):"—")+row("MET : durée maximale",S.un?ms(S.umax):"—")+'</div>';
+ const ups=Object.entries(S.up||{}).sort((a,b)=>a[0]<b[0]?-1:1),ut=ups.reduce((s,x)=>s+x[1],0);
+ h+='<h2>Réponses de MET</h2><div class="list bars">'+(ups.length?ups.map(([k,v])=>bar(k==="200"?"200 · données reçues":k==="304"?"304 · inchangé":k==="429"?"429 · trop de requêtes":k==="403"?"403 · refusé":k==="5xx"?"5xx · panne MET":k,v,ut,k==="200"||k==="304"?"var(--ok)":"var(--bad)")).join(""):'<div class="row"><span>Aucun appel</span><b>—</b></div>')+'</div>';
+ const rs=Object.entries(S.route||{}).sort((a,b)=>b[1]-a[1]);
  h+='<h2>Types de requêtes</h2><div class="list bars">'+(rs.length?rs.map(([k,v])=>bar(k,v,tot)).join(""):'<div class="row"><span>Aucune requête</span><b>—</b></div>')+'</div>';
- const H=j.h||[];
- h+='<h2>Dernières 24 heures (heure UTC)</h2><div class="chart">'+stack(H.map((x,i)=>({t:i+" h : "+x[0]+" MET, "+x[1]+" cache, "+x[2]+" erreurs",v:x})))+'<div class="ax"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>'+legend+'</div>';
- const today={d:j.day,views:j.views,req:j.req,met:j.met,hit:j.hit,err:j.err,places:j.places},days=[today,...(j.hist||[]).slice().reverse()].slice(0,31);
- h+='<h2>Les 31 derniers jours</h2>'+tbl(["Jour","Vues","Requêtes","MET","Cache","Err.","Lieux"],days.map(x=>line(x,"d")));
- h+='<h2>Événements du jour</h2><div class="list">'+row("Dernier appel à MET",ago(j.last&&j.last.met,now))+
-  row("Dernière erreur",j.last&&j.last.err?`<span class="bad">${ago(j.last.err.t,now)}</span><br><small style="color:var(--mut);font-weight:400">${esc(j.last.err.s)} · ${esc(j.last.err.m)}</small>`:'<span class="ok">aucune</span>')+'</div>';
- document.getElementById("app-day").innerHTML=h;
-}
-function drawMonth(j){
- const ks=Object.keys(j.months||{}).sort().reverse(),cur=ks[0],c=cur?j.months[cur]:{req:0,met:0,hit:0,err:0,views:0,auto:0};
- let h='<h2>Mois en cours'+(cur?' · '+mlab(cur):'')+'</h2><div class="g">'+
-  card("Requêtes reçues",n(c.req),"")+card("Envoyées à MET",n(c.met),"")+card("Servies par le cache",n(c.hit),pc(c.hit,c.req))+card("Erreurs",`<span class="${c.err?"bad":"ok"}">${n(c.err)}</span>`,pc(c.err,c.req))+
-  card("Consultations de cette page",n(c.views),"")+card("Actualisations automatiques",n(c.auto),"")+'</div>';
- h+='<h2>Part servie par le cache</h2><div class="list bars">'+bar("Servies par le cache",c.hit,c.req,"var(--ok)")+bar("Envoyées à MET",c.req-c.hit,c.req,"var(--acc)")+'</div>';
- const ms12=ks.slice(0,12).reverse();
- if(ms12.length)h+='<h2>12 derniers mois</h2><div class="chart">'+stack(ms12.map(k=>{const m=j.months[k],cache=m.hit,metc=m.req-m.hit-m.err;return{t:mlab(k)+" : "+m.req+" requêtes",v:[Math.max(0,metc),cache,m.err]}}))+'<div class="ax"><span>'+mlab(ms12[0])+'</span><span>'+mlab(ms12[ms12.length-1])+'</span></div>'+legend.replace(">MET<",">envoyées à MET<")+'</div>';
- h+='<h2>Mois par mois</h2>'+tbl(["Mois","Vues","Requêtes","MET","Cache","Err."],ks.length?ks.slice(0,12).map(k=>line({m:mlab(k),...j.months[k]},"m")):['<tr><td colspan="6">Aucune donnée</td></tr>']);
- document.getElementById("app-month").innerHTML=h;
-}
-function drawTotal(j){
- const T=j.total||{},cfg=j.cfg||{},now=j.now;
- let h='<h2>Depuis le '+new Date(T.since||j.since).toLocaleDateString("fr-FR")+' ('+dur(now-(T.since||j.since))+')</h2><div class="g">'+
-  card("Requêtes reçues",n(T.req),"au total")+card("Envoyées à MET",n(T.met),"au total")+card("Servies par le cache",n(T.hit),pc(T.hit,T.req))+card("Erreurs",`<span class="${T.err?"bad":"ok"}">${n(T.err)}</span>`,pc(T.err,T.req))+
-  card("Consultations de cette page",n(T.views),"au total")+card("Actualisations automatiques",n(T.auto),"au total")+
-  card("Réponse moyenne",T.mn?ms(T.ms/T.mn):"—","côté utilisateur")+card("MET : durée moyenne",T.un?ms(T.ums/T.un):"—","")+'</div>';
- h+='<h2>Part servie par le cache</h2><div class="list bars">'+bar("Servies par le cache",T.hit,T.req,"var(--ok)")+bar("Envoyées à MET",T.req-T.hit,T.req,"var(--acc)")+'</div>';
+ h+='<h2>'+o.hours+'</h2><div class="chart">'+stack((S.h||[]).map((x,i)=>({t:i+" h : "+x[0]+" MET, "+x[1]+" cache, "+x[2]+" erreurs",v:x})))+'<div class="ax"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>'+legend+'</div>';
+ h+='<h2>'+o.tt+'</h2>'+o.table;
+ h+='<h2>Événements</h2><div class="list">'+row("Dernier appel à MET",ago(j.last&&j.last.met,now))+
+  row("Dernière erreur",j.last&&j.last.err?`<span class="bad">${ago(j.last.err.t,now)}</span><br><small style="color:var(--mut);font-weight:400">${esc(j.last.err.s)} · ${esc(j.last.err.m)}</small>`:'<span class="ok">aucune</span>')+
+  row("Compteurs suivis depuis",dur(now-j.since))+'</div>';
  h+='<h2>Configuration</h2><div class="list">'+row("Limite vers MET",n(cfg.limit)+" par seconde")+row("Attente maximale en file",ms(cfg.maxWait||0))+row("Durée du cache",cfg.ttlH+" h (minimum MET respecté)")+
   row("Version périmée si MET est en panne",cfg.staleH+" h")+row("Précision des lieux",cfg.coordDec+" décimales (~1,1 km)")+row("Compteurs",j.local?"locaux (Durable Object absent)":"partagés (Durable Object)")+'</div>';
- document.getElementById("app-total").innerHTML=h;
+ return h;
 }
 function draw(j){
- const tot=j.req,errRate=tot?j.err/tot:0,recentErr=j.last&&j.last.err&&j.now-j.last.err.t<3600e3,b=document.getElementById("badge");
+ const D=j.day,tot=D.req,errRate=tot?D.err/tot:0,recentErr=j.last&&j.last.err&&j.now-j.last.err.t<3600e3,b=document.getElementById("badge");
  b.textContent=recentErr||errRate>.05?"erreurs récentes":"fonctionne normalement";b.className="badge "+(errRate>.2?"bad":recentErr||errRate>.05?"warn":"ok");
- drawDay(j);drawMonth(j);drawTotal(j);
+ const days=[{d:D.day,views:D.views,req:D.req,met:D.met,hit:D.hit,err:D.err,places:D.places},...(j.hist||[]).slice().reverse()].slice(0,31);
+ const ks=Object.keys(j.months||{}).sort().reverse().slice(0,12),mtab=tbl(["Mois","Vues","Requêtes","MET","Cache","Err.","Lieux"],ks.length?ks.map(k=>line({m:mlab(k),...j.months[k]},"m")):['<tr><td colspan="7">Aucune donnée</td></tr>']);
+ const T=j.total,mk=j.month&&j.month.day;
+ document.getElementById("app-day").innerHTML=render(D,j,{title:"Aujourd’hui · "+esc(D.day)+" (UTC)",hours:"Par heure aujourd’hui (heure UTC)",tt:"Les 31 derniers jours",table:tbl(["Jour","Vues","Requêtes","MET","Cache","Err.","Lieux"],days.map(x=>line(x,"d")))});
+ document.getElementById("app-month").innerHTML=render(j.month,j,{title:"Mois en cours"+(mk?" · "+mlab(mk):""),hours:"Par heure ce mois-ci (cumul, heure UTC)",tt:"Mois par mois",table:mtab});
+ document.getElementById("app-total").innerHTML=render(T,j,{title:"Depuis le "+new Date(T.since||j.since).toLocaleDateString("fr-FR")+" ("+dur(j.now-(T.since||j.since))+")",hours:"Par heure depuis le début (cumul, heure UTC)",tt:"Mois par mois",table:mtab});
 }
 function tab(t){
  if(!["day","month","total"].includes(t))t="day";
@@ -118,11 +103,11 @@ function tab(t){
  try{history.replaceState(null,"","#"+t)}catch(e){}
 }
 let busy=false,last=0;
-async function load(auto){
- if(busy&&auto)return;busy=true;const s=document.getElementById("st"),ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
- if(!auto)s.textContent="Chargement…";
- try{const r=await fetch(PROXY+"stats?"+(auto?"a=1&":"")+"t="+Date.now(),{cache:"no-store",signal:ac.signal});if(!r.ok)throw new Error("HTTP "+r.status);draw(await r.json());last=Date.now();s.textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR")+" · actualisation automatique toutes les 15 s"}
- catch(e){s.textContent="Indisponible : "+(e&&e.name==="AbortError"?"délai dépassé":e&&e.message||"connexion coupée")+" · nouvel essai dans 15 s"}
+async function load(){
+ if(busy)return;busy=true;const s=document.getElementById("st"),ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+ s.textContent="Chargement…";
+ try{const r=await fetch(PROXY+"stats?t="+Date.now(),{cache:"no-store",signal:ac.signal});if(!r.ok)throw new Error("HTTP "+r.status);draw(await r.json());last=Date.now();s.textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR")+""}
+ catch(e){s.textContent="Indisponible : "+(e&&e.name==="AbortError"?"délai dépassé":e&&e.message||"connexion coupée")+" · appuie sur Actualiser pour réessayer"}
  finally{clearTimeout(to);busy=false}
 }
 const SC={day:"les statistiques par jour (jour en cours et historique)",month:"les statistiques par mois",total:"la statistique générale",all:"TOUTES les statistiques"};
@@ -132,14 +117,9 @@ async function reset(scope,btn){
  if(!confirm("Réinitialiser "+SC[scope]+" ? Cette action est définitive."))return;
  m.textContent="Réinitialisation…";
  try{const r=await fetch(PROXY+"stats/reset",{method:"POST",headers:{"X-Key":k,"Content-Type":"application/json"},body:JSON.stringify({scope})});const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||"HTTP "+r.status);m.innerHTML='<span class="ok">Fait : '+SC[scope]+' remises à zéro.</span>';load(false)}
+  if(!r.ok)throw new Error(j.error||"HTTP "+r.status);m.innerHTML='<span class="ok">Fait : '+SC[scope]+' remises à zéro.</span>';load()}
  catch(e){m.innerHTML='<span class="bad">Échec : '+esc(e&&e.message||"connexion coupée")+'</span>'}
 }
 tab(location.hash.slice(1));
-load(false);
-setInterval(()=>load(true),15000);
-/* Safari suspend les minuteries quand la page passe en arrière-plan : on actualise dès qu'elle redevient visible */
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-last>5000)load(true)});
-window.addEventListener("pageshow",e=>{if(e.persisted||Date.now()-last>5000)load(true)});
-window.addEventListener("focus",()=>{if(Date.now()-last>5000)load(true)});
+load();
 </script></body></html>

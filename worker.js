@@ -21,58 +21,66 @@ function takeSlot(st, now) {
 }
 /* ---------- Statistiques globales (tous les utilisateurs, depuis minuit UTC ; aucune donnée personnelle : seulement des compteurs et des positions arrondies à ~1 km) ---------- */
 const day = () => new Date().toISOString().slice(0, 10);
-const freshDay = d => ({ day: d, req: 0, st: { HIT: 0, MISS: 0, REVALIDATED: 0, COALESCED: 0 }, stale: 0, route: {}, up: {}, met: 0, hit: 0, err: 0,
-  ums: 0, un: 0, umax: 0, ms: 0, mn: 0, msmax: 0, views: 0, auto: 0, delayed: 0, wmax: 0, peak: 0, h: Array.from({ length: 24 }, () => [0, 0, 0]) });   // h[heure UTC] = [envoyées à MET, servies par le cache, erreurs]
 const month = () => new Date().toISOString().slice(0, 7);
-const freshTotal = () => ({ views: 0, auto: 0, req: 0, met: 0, hit: 0, err: 0, ums: 0, un: 0, ms: 0, mn: 0, since: Date.now() });
+/* même structure pour le jour, le mois et le total : h[heure UTC] = [envoyées à MET, servies par le cache, erreurs] */
+const freshDay = d => ({ day: d, req: 0, st: { HIT: 0, MISS: 0, REVALIDATED: 0, COALESCED: 0 }, stale: 0, route: {}, up: {}, met: 0, hit: 0, err: 0,
+  ums: 0, un: 0, umax: 0, ms: 0, mn: 0, msmax: 0, views: 0, delayed: 0, wmax: 0, peak: 0, places: 0, h: Array.from({ length: 24 }, () => [0, 0, 0]) });
+const norm = (o, d) => Object.assign(freshDay(d), o || {});
+function addSlot(S, wait, n, hr) {
+  S.met++; S.h[hr][0]++;
+  if (wait > 0) { S.delayed++; if (wait > S.wmax) S.wmax = wait; S.peak = Math.max(S.peak, MET_PER_SEC); } else if (n > S.peak) S.peak = n;
+}
+function addEv(S, i, hr) {
+  S.req++; if (S.st[i.st] != null) S.st[i.st]++;
+  if (i.stale) S.stale++;
+  if (i.route) S.route[i.route] = (S.route[i.route] || 0) + 1;
+  if (i.st === "HIT" || i.st === "COALESCED") { S.hit++; S.h[hr][1]++; }
+  if (i.us != null) { const k = i.us >= 500 ? "5xx" : String(i.us); S.up[k] = (S.up[k] || 0) + 1; }
+  if (i.ums != null) { S.ums += i.ums; S.un++; if (i.ums > S.umax) S.umax = i.ums; }
+  if (i.ms != null) { S.ms += i.ms; S.mn++; if (i.ms > S.msmax) S.msmax = i.ms; }
+  if (i.err) { S.err++; S.h[hr][2]++; }
+}
 class Agg {
-  constructor() { this.M = {}; this.T = freshTotal(); this.S = freshDay(day()); this.hist = []; this.P = {}; this.np = 0; this.since = Date.now(); this.last = {}; this.dirty = false; this.pdirty = false; }
-  roll() {
-    const d = day(); if (this.S.day === d) return;
-    const s = this.S; this.hist.push({ d: s.day, req: s.req, met: s.met, hit: s.hit, err: s.err, views: s.views || 0, auto: s.auto || 0, places: this.np }); if (this.hist.length > 62) this.hist.shift();
-    this.S = freshDay(d); this.P = {}; this.np = 0; this.pdirty = true;
-  }
+  constructor() { this.S = freshDay(day()); this.hist = []; this.M = {}; this.T = freshDay("total"); this.P = {}; this.PM = {}; this.PT = {}; this.since = Date.now(); this.last = {}; this.dirty = false; this.pdirty = false; }
   mon() {   // compteurs du mois en cours (24 mois conservés)
-    const k = month(); if (!this.M[k]) { this.M[k] = { req: 0, met: 0, hit: 0, err: 0, views: 0, auto: 0 }; const ks = Object.keys(this.M).sort(); while (ks.length > 24) delete this.M[ks.shift()]; }
+    const k = month();
+    if (!this.M[k]) { this.M[k] = freshDay(k); this.PM = {}; this.pdirty = true; const ks = Object.keys(this.M).sort(); while (ks.length > 24) delete this.M[ks.shift()]; }
     return this.M[k];
   }
+  roll() {
+    const d = day(); if (this.S.day === d) return;
+    const s = this.S; this.hist.push({ d: s.day, req: s.req, met: s.met, hit: s.hit, err: s.err, views: s.views, places: s.places }); if (this.hist.length > 62) this.hist.shift();
+    this.S = freshDay(d); this.P = {}; this.pdirty = true;
+  }
   reset(scope) {   // « day » : jours (aujourd'hui + historique) · « month » : mois · « total » : statistique générale · « all » : tout
-    if (scope === "day" || scope === "all") { this.S = freshDay(day()); this.hist = []; this.P = {}; this.np = 0; this.pdirty = true; }
-    if (scope === "month" || scope === "all") this.M = {};
-    if (scope === "total" || scope === "all") this.T = freshTotal();
+    if (scope === "day" || scope === "all") { this.S = freshDay(day()); this.hist = []; this.P = {}; }
+    if (scope === "month" || scope === "all") { this.M = {}; this.PM = {}; }
+    if (scope === "total" || scope === "all") { this.T = freshDay("total"); this.T.since = Date.now(); this.PT = {}; }
     if (scope === "all") this.last = {};
-    this.dirty = true;
+    this.dirty = this.pdirty = true;
   }
-  view(auto) {   // consultation de la page de statistiques (ouverture ou actualisation manuelle) ou actualisation automatique
-    this.roll(); const k = auto ? "auto" : "views", M = this.mon();
-    this.S[k] = (this.S[k] || 0) + 1; this.T[k] = (this.T[k] || 0) + 1; M[k] = (M[k] || 0) + 1; this.dirty = true;
-  }
+  view() { this.roll(); this.S.views++; this.mon().views++; this.T.views++; this.dirty = true; }   // consultation de la page de statistiques
   slot(wait, n) {   // une requête vers MET vient d'obtenir sa place
-    this.roll(); const S = this.S; S.met++; this.T.met++; this.mon().met++; S.h[new Date().getUTCHours()][0]++;
-    if (wait > 0) { S.delayed++; if (wait > S.wmax) S.wmax = wait; S.peak = Math.max(S.peak, MET_PER_SEC); } else if (n > S.peak) S.peak = n;
+    this.roll(); const hr = new Date().getUTCHours();
+    for (const t of [this.S, this.mon(), this.T]) addSlot(t, wait, n, hr);
     this.last.met = Date.now(); this.dirty = true;
   }
   ev(i) {   // une requête d'un utilisateur vient d'être traitée
-    this.roll(); const S = this.S, hr = new Date().getUTCHours(), M = this.mon(), T = this.T; S.req++; T.req++; M.req++;
-    if (i.st === "HIT" || i.st === "COALESCED") { T.hit++; M.hit++; }
-    if (i.err) { T.err++; M.err++; }
-    if (i.ums != null) { T.ums += i.ums; T.un++; }
-    if (i.ms != null) { T.ms += i.ms; T.mn++; }
-    if (S.st[i.st] != null) S.st[i.st]++;
-    if (i.stale) S.stale++;
-    if (i.route) S.route[i.route] = (S.route[i.route] || 0) + 1;
-    if (i.st === "HIT" || i.st === "COALESCED") { S.hit++; S.h[hr][1]++; }
-    if (i.us != null) { const k = i.us >= 500 ? "5xx" : String(i.us); S.up[k] = (S.up[k] || 0) + 1; }
-    if (i.ums != null) { S.ums += i.ums; S.un++; if (i.ums > S.umax) S.umax = i.ums; }
-    if (i.ms != null) { S.ms += i.ms; S.mn++; if (i.ms > S.msmax) S.msmax = i.ms; }
-    if (i.err) { S.err++; S.h[hr][2]++; this.last.err = { t: Date.now(), s: i.err, m: String(i.msg || "").slice(0, 120) }; }
-    if (i.key && !this.P[i.key] && this.np < 3000) { this.P[i.key] = 1; this.np++; this.pdirty = true; }
+    this.roll(); const hr = new Date().getUTCHours(), M = this.mon();
+    for (const t of [this.S, M, this.T]) addEv(t, i, hr);
+    if (i.err) this.last.err = { t: Date.now(), s: i.err, m: String(i.msg || "").slice(0, 120) };
+    if (i.key) {   // lieux distincts (arrondis à ~1 km) : jour, mois, total
+      if (!this.P[i.key] && this.S.places < 3000) { this.P[i.key] = 1; this.S.places++; this.pdirty = true; }
+      if (!this.PM[i.key] && M.places < 5000) { this.PM[i.key] = 1; M.places++; this.pdirty = true; }
+      if (!this.PT[i.key] && this.T.places < 20000) { this.PT[i.key] = 1; this.T.places++; this.pdirty = true; }
+    }
     this.dirty = true;
   }
   json(cur) {
-    this.roll();
-    return { ...this.S, hist: this.hist, months: this.M, total: this.T, places: this.np, since: this.since, last: this.last, cur, now: Date.now(),
-      cfg: { limit: MET_PER_SEC, maxWait: MAX_WAIT, ttlH: 3, staleH: 6, coordDec: COORD_DEC, minNordic: 3 } };
+    this.roll(); const M = this.mon(), months = {};
+    for (const [k, v] of Object.entries(this.M)) months[k] = { req: v.req, met: v.met, hit: v.hit, err: v.err, views: v.views, places: v.places };
+    return { day: this.S, month: M, total: { ...this.T, since: this.T.since || this.since }, hist: this.hist, months, since: this.since, last: this.last, cur, now: Date.now(),
+      cfg: { limit: MET_PER_SEC, maxWait: MAX_WAIT, ttlH: 3, staleH: 6, coordDec: COORD_DEC } };
   }
 }
 export class Limiter {   // Durable Object unique « met » : un seul exemplaire dans le monde, donc limiteur et compteurs partagés par tous les isolats
@@ -80,19 +88,24 @@ export class Limiter {   // Durable Object unique « met » : un seul exemplaire
     this.state = state; this.st = { w: null, n: 0 }; this.A = new Agg();
     state.blockConcurrencyWhile(async () => {
       const a = await state.storage.get("A");
-      if (a) { Object.assign(this.A, { S: a.S, hist: a.hist, since: a.since, last: a.last, np: a.np, M: a.M || {}, T: a.T || freshTotal() }); this.A.P = (await state.storage.get("P")) || {}; }
+      if (a) {
+        const A = this.A; A.S = norm(a.S, day()); A.hist = a.hist || []; A.since = a.since || A.since; A.last = a.last || {};
+        A.M = {}; for (const [k, v] of Object.entries(a.M || {})) A.M[k] = norm(v, k);
+        A.T = norm(a.T, "total"); A.T.since = (a.T && a.T.since) || A.since;
+        A.P = (await state.storage.get("P")) || {}; A.PM = (await state.storage.get("PM")) || {}; A.PT = (await state.storage.get("PT")) || {};
+      }
     });
   }
   save() {
     const A = this.A;
-    if (A.dirty) { this.state.storage.put("A", { S: A.S, hist: A.hist, since: A.since, last: A.last, np: A.np, M: A.M, T: A.T }); A.dirty = false; }
-    if (A.pdirty) { this.state.storage.put("P", A.P); A.pdirty = false; }
+    if (A.dirty) { this.state.storage.put("A", { S: A.S, hist: A.hist, since: A.since, last: A.last, M: A.M, T: A.T }); A.dirty = false; }
+    if (A.pdirty) { this.state.storage.put("P", A.P); this.state.storage.put("PM", A.PM); this.state.storage.put("PT", A.PT); A.pdirty = false; }
   }
   async fetch(req) {
     const p = new URL(req.url).pathname, now = Date.now();
     if (p === "/reset") { this.A.reset(new URL(req.url).searchParams.get("scope")); this.save(); return new Response("ok"); }
     if (p === "/ev") { this.A.ev(await req.json()); this.save(); return new Response("ok"); }
-    if (p === "/stats") { this.A.view(new URL(req.url).searchParams.get("a") === "1"); this.save(); const cur = this.st.w != null && now < this.st.w + 1000 ? this.st.n : 0; return new Response(JSON.stringify(this.A.json(cur)), { headers: { "Content-Type": "application/json" } }); }
+    if (p === "/stats") { this.A.view(); this.save(); const cur = this.st.w != null && now < this.st.w + 1000 ? this.st.n : 0; return new Response(JSON.stringify(this.A.json(cur)), { headers: { "Content-Type": "application/json" } }); }
     const wait = takeSlot(this.st, now); this.A.slot(wait, this.st.n); this.save();
     return new Response(String(wait));
   }
@@ -219,8 +232,8 @@ export default {
     }
     if (route === "stats") {   // statistiques publiques (aucune donnée personnelle) pour les Réglages de l'appli
       let j;
-      if (env.LIMITER) j = await (await stub(env).fetch("https://limiter/stats" + (url.searchParams.get("a") === "1" ? "?a=1" : ""))).json();
-      else j = { ...(localA.view(url.searchParams.get("a") === "1"), localA).json(localSt.w != null && Date.now() < localSt.w + 1000 ? localSt.n : 0), local: true };
+      if (env.LIMITER) j = await (await stub(env).fetch("https://limiter/stats")).json();
+      else j = { ...(localA.view(), localA).json(localSt.w != null && Date.now() < localSt.w + 1000 ? localSt.n : 0), local: true };
       return json(j, 200, { ...Object.fromEntries(cors), "Cache-Control": "no-store" });
     }
     if (!ROUTES[route]) return json({ error: "route inconnue" }, 404, Object.fromEntries(cors));
