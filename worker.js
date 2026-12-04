@@ -22,18 +22,18 @@ function takeSlot(st, now) {
 /* ---------- Statistiques globales (tous les utilisateurs, depuis minuit UTC ; aucune donnée personnelle : seulement des compteurs et des positions arrondies à ~1 km) ---------- */
 const day = () => new Date().toISOString().slice(0, 10);
 const freshDay = d => ({ day: d, req: 0, st: { HIT: 0, MISS: 0, REVALIDATED: 0, COALESCED: 0 }, stale: 0, route: {}, up: {}, met: 0, hit: 0, err: 0,
-  ums: 0, un: 0, umax: 0, ms: 0, mn: 0, msmax: 0, delayed: 0, wmax: 0, peak: 0, h: Array.from({ length: 24 }, () => [0, 0, 0]) });   // h[heure UTC] = [envoyées à MET, servies par le cache, erreurs]
+  ums: 0, un: 0, umax: 0, ms: 0, mn: 0, msmax: 0, views: 0, auto: 0, delayed: 0, wmax: 0, peak: 0, h: Array.from({ length: 24 }, () => [0, 0, 0]) });   // h[heure UTC] = [envoyées à MET, servies par le cache, erreurs]
 const month = () => new Date().toISOString().slice(0, 7);
-const freshTotal = () => ({ req: 0, met: 0, hit: 0, err: 0, ums: 0, un: 0, ms: 0, mn: 0, since: Date.now() });
+const freshTotal = () => ({ views: 0, auto: 0, req: 0, met: 0, hit: 0, err: 0, ums: 0, un: 0, ms: 0, mn: 0, since: Date.now() });
 class Agg {
   constructor() { this.M = {}; this.T = freshTotal(); this.S = freshDay(day()); this.hist = []; this.P = {}; this.np = 0; this.since = Date.now(); this.last = {}; this.dirty = false; this.pdirty = false; }
   roll() {
     const d = day(); if (this.S.day === d) return;
-    const s = this.S; this.hist.push({ d: s.day, req: s.req, met: s.met, hit: s.hit, err: s.err, places: this.np }); if (this.hist.length > 62) this.hist.shift();
+    const s = this.S; this.hist.push({ d: s.day, req: s.req, met: s.met, hit: s.hit, err: s.err, views: s.views || 0, auto: s.auto || 0, places: this.np }); if (this.hist.length > 62) this.hist.shift();
     this.S = freshDay(d); this.P = {}; this.np = 0; this.pdirty = true;
   }
   mon() {   // compteurs du mois en cours (24 mois conservés)
-    const k = month(); if (!this.M[k]) { this.M[k] = { req: 0, met: 0, hit: 0, err: 0 }; const ks = Object.keys(this.M).sort(); while (ks.length > 24) delete this.M[ks.shift()]; }
+    const k = month(); if (!this.M[k]) { this.M[k] = { req: 0, met: 0, hit: 0, err: 0, views: 0, auto: 0 }; const ks = Object.keys(this.M).sort(); while (ks.length > 24) delete this.M[ks.shift()]; }
     return this.M[k];
   }
   reset(scope) {   // « day » : jours (aujourd'hui + historique) · « month » : mois · « total » : statistique générale · « all » : tout
@@ -42,6 +42,10 @@ class Agg {
     if (scope === "total" || scope === "all") this.T = freshTotal();
     if (scope === "all") this.last = {};
     this.dirty = true;
+  }
+  view(auto) {   // consultation de la page de statistiques (ouverture ou actualisation manuelle) ou actualisation automatique
+    this.roll(); const k = auto ? "auto" : "views", M = this.mon();
+    this.S[k] = (this.S[k] || 0) + 1; this.T[k] = (this.T[k] || 0) + 1; M[k] = (M[k] || 0) + 1; this.dirty = true;
   }
   slot(wait, n) {   // une requête vers MET vient d'obtenir sa place
     this.roll(); const S = this.S; S.met++; this.T.met++; this.mon().met++; S.h[new Date().getUTCHours()][0]++;
@@ -88,7 +92,7 @@ export class Limiter {   // Durable Object unique « met » : un seul exemplaire
     const p = new URL(req.url).pathname, now = Date.now();
     if (p === "/reset") { this.A.reset(new URL(req.url).searchParams.get("scope")); this.save(); return new Response("ok"); }
     if (p === "/ev") { this.A.ev(await req.json()); this.save(); return new Response("ok"); }
-    if (p === "/stats") { const cur = this.st.w != null && now < this.st.w + 1000 ? this.st.n : 0; return new Response(JSON.stringify(this.A.json(cur)), { headers: { "Content-Type": "application/json" } }); }
+    if (p === "/stats") { this.A.view(new URL(req.url).searchParams.get("a") === "1"); this.save(); const cur = this.st.w != null && now < this.st.w + 1000 ? this.st.n : 0; return new Response(JSON.stringify(this.A.json(cur)), { headers: { "Content-Type": "application/json" } }); }
     const wait = takeSlot(this.st, now); this.A.slot(wait, this.st.n); this.save();
     return new Response(String(wait));
   }
@@ -215,9 +219,9 @@ export default {
     }
     if (route === "stats") {   // statistiques publiques (aucune donnée personnelle) pour les Réglages de l'appli
       let j;
-      if (env.LIMITER) j = await (await stub(env).fetch("https://limiter/stats")).json();
-      else j = { ...localA.json(localSt.w != null && Date.now() < localSt.w + 1000 ? localSt.n : 0), local: true };
-      return json(j, 200, { ...Object.fromEntries(cors), "Cache-Control": "public, max-age=10" });
+      if (env.LIMITER) j = await (await stub(env).fetch("https://limiter/stats" + (url.searchParams.get("a") === "1" ? "?a=1" : ""))).json();
+      else j = { ...(localA.view(url.searchParams.get("a") === "1"), localA).json(localSt.w != null && Date.now() < localSt.w + 1000 ? localSt.n : 0), local: true };
+      return json(j, 200, { ...Object.fromEntries(cors), "Cache-Control": "no-store" });
     }
     if (!ROUTES[route]) return json({ error: "route inconnue" }, 404, Object.fromEntries(cors));
     const o = normalize(route, url.searchParams);

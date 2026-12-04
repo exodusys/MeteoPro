@@ -6,6 +6,7 @@
 @media(prefers-color-scheme:light){:root{--bg:#f2f5f9;--card:#fff;--txt:#14202e;--mut:#5d6f84;--acc:#1a73e8;--ok:#169a5f;--warn:#c47d00;--bad:#d93025}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px -apple-system,Inter,system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 14px 50px}
 main{max-width:560px;margin:0 auto}h1{font-size:22px;margin:8px 0 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:26px 4px 8px}
+input.key{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--txt);font:15px inherit}
 .sub{color:var(--mut);font-size:13px;margin:0 0 14px}
 .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line)}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
@@ -21,17 +22,28 @@ main{max-width:560px;margin:0 auto}h1{font-size:22px;margin:8px 0 4px}h2{font-si
 table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}th,td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:11.5px}tr:last-child td{border:0}
 button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:600 15px inherit;cursor:pointer}
 button.rs{margin:0;padding:11px 6px;font-size:14px}
+.tabs{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:0 0 4px}
+.tabs button{margin:0;flex:1;padding:10px 4px;background:var(--card);color:var(--mut);font-size:14px}.tabs button.on{background:var(--acc);color:#fff}
+.sec{display:none}.sec.on{display:block}
 #st,.foot{color:var(--mut);font-size:11.5px;margin-top:12px;text-align:center;line-height:1.5}
 </style></head><body><main>
 <h1>Statistiques du proxy</h1>
-<p class="sub">Tous les utilisateurs de Météo Pro · jour en cours (minuit UTC) · <span id="badge" class="badge">…</span></p>
-<div id="app"></div>
-<button onclick="load()">Actualiser</button><div id="st"></div>
-<h2>Réinitialiser les statistiques</h2>
-<div class="list" style="padding:12px 14px"><div class="sub" style="margin:0 0 10px">Protégé par le mot de passe <code>STATS_KEY</code> configuré sur le Worker. Action définitive.</div>
-<input id="key" type="password" placeholder="Mot de passe" autocomplete="off" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--txt);font:15px inherit">
-<div class="g" style="margin-top:10px"><button class="rs" onclick="reset('day')">Les jours</button><button class="rs" onclick="reset('month')">Les mois</button><button class="rs" onclick="reset('total')">La stat générale</button><button class="rs" style="background:var(--bad)" onclick="reset('all')">Tout</button></div>
-<div id="rm" class="sub" style="margin:10px 0 0"></div></div>
+<p class="sub">Tous les utilisateurs de Météo Pro · <span id="badge" class="badge">…</span></p>
+<div class="tabs"><button data-t="day" onclick="tab('day')">Jour</button><button data-t="month" onclick="tab('month')">Mois</button><button data-t="total" onclick="tab('total')">Global</button></div>
+
+<section class="sec" id="sec-day"><div id="app-day"></div>
+<h2>Réinitialiser</h2><div class="list rbox" style="padding:12px 14px"><div class="sub" style="margin:0 0 10px">Mot de passe <code>STATS_KEY</code> du Worker. Action définitive.</div>
+<input type="password" class="key" placeholder="Mot de passe" autocomplete="off"><div class="g" style="margin-top:10px"><button class="rs" onclick="reset('day',this)">Les jours</button></div><div class="sub rm" style="margin:10px 0 0"></div></div></section>
+
+<section class="sec" id="sec-month"><div id="app-month"></div>
+<h2>Réinitialiser</h2><div class="list rbox" style="padding:12px 14px"><div class="sub" style="margin:0 0 10px">Mot de passe <code>STATS_KEY</code> du Worker. Action définitive.</div>
+<input type="password" class="key" placeholder="Mot de passe" autocomplete="off"><div class="g" style="margin-top:10px"><button class="rs" onclick="reset('month',this)">Les mois</button></div><div class="sub rm" style="margin:10px 0 0"></div></div></section>
+
+<section class="sec" id="sec-total"><div id="app-total"></div>
+<h2>Réinitialiser</h2><div class="list rbox" style="padding:12px 14px"><div class="sub" style="margin:0 0 10px">Mot de passe <code>STATS_KEY</code> du Worker. Action définitive.</div>
+<input type="password" class="key" placeholder="Mot de passe" autocomplete="off"><div class="g" style="margin-top:10px"><button class="rs" onclick="reset('total',this)">La stat générale</button><button class="rs" style="background:var(--bad)" onclick="reset('all',this)">Tout</button></div><div class="sub rm" style="margin:10px 0 0"></div></div></section>
+
+<button onclick="load(false)">Actualiser</button><div id="st"></div>
 <div class="foot">Aucune donnée personnelle : seulement des compteurs et des lieux arrondis à environ 1 km.<br>Prévisions : MET Norway (CC BY 4.0).</div>
 </main>
 <script>
@@ -43,58 +55,91 @@ const ago=(t,now)=>t?"il y a "+dur(now-t):"—";
 const card=(l,v,e,w)=>`<div class="c${w?" w":""}"><small>${l}</small><b>${v}</b>${e?`<em>${e}</em>`:""}</div>`;
 const row=(l,v)=>`<div class="row"><span>${l}</span><b>${v}</b></div>`;
 const bar=(l,v,tot,col)=>`<div class="b"><div class="t"><span>${l}</span><span><b>${n(v)}</b> · ${pc(v,tot)}</span></div><div class="bar"><i style="width:${tot?100*v/tot:0}%;${col?"background:"+col:""}"></i></div></div>`;
-function draw(j){
- const now=j.now,tot=j.req,hit=j.hit,cfg=j.cfg||{},hrNow=new Date(now).getUTCHours();
- const recentErr=j.last&&j.last.err&&now-j.last.err.t<3600e3,errRate=tot?j.err/tot:0;
- const b=document.getElementById("badge");b.textContent=recentErr||errRate>.05?"erreurs récentes":"fonctionne normalement";b.className="badge "+(errRate>.2?"bad":recentErr||errRate>.05?"warn":"ok");
- let h='<h2>Vue d’ensemble</h2><div class="g">'+
+const stack=arr=>{const mx=Math.max(1,...arr.map(x=>x.v[0]+x.v[1]+x.v[2]));return '<div class="ch">'+arr.map(x=>`<div title="${esc(x.t)}"><i style="height:${100*x.v[0]/mx}%;background:var(--acc)"></i><i style="height:${100*x.v[1]/mx}%;background:var(--ok)"></i><i style="height:${100*x.v[2]/mx}%;background:var(--bad)"></i></div>`).join("")+'</div>'};
+const legend='<div class="lg"><span><i style="background:var(--acc)"></i>MET</span><span><i style="background:var(--ok)"></i>cache</span><span><i style="background:var(--bad)"></i>erreurs</span></div>';
+const tbl=(head,rows)=>'<div class="chart" style="overflow-x:auto"><table><tr>'+head.map(h=>`<th>${h}</th>`).join("")+'</tr>'+rows.join("")+'</table></div>';
+const line=(x,k)=>`<tr><td>${esc(x[k])}</td><td>${n(x.views)}</td><td>${n(x.req)}</td><td>${n(x.met)}</td><td>${pc(x.hit,x.req)}</td><td>${n(x.err)}</td>${x.places!=null?`<td>${n(x.places)}</td>`:""}</tr>`;
+const MN=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."],mlab=k=>MN[+k.slice(5)-1]+" "+k.slice(0,4);
+function drawDay(j){
+ const tot=j.req,hit=j.hit,cfg=j.cfg||{},now=j.now;
+ let h='<h2>Aujourd’hui · '+esc(j.day)+' (UTC)</h2><div class="g">'+
   card("Requêtes reçues",n(tot),"par les utilisateurs")+card("Envoyées à MET",n(j.met),"appels réels vers api.met.no")+
   card("Servies par le cache",n(hit),pc(hit,tot)+" des requêtes")+card("Erreurs",`<span class="${j.err?"bad":"ok"}">${n(j.err)}</span>`,pc(j.err,tot)+" des requêtes")+
-  card("Lieux distincts",n(j.places),"arrondis à ~1 km")+card("Version périmée servie",n(j.stale),"quand MET ne répond pas")+'</div>';
+  card("Lieux distincts",n(j.places),"arrondis à ~1 km")+card("Version périmée servie",n(j.stale),"quand MET ne répond pas")+
+  card("Consultations de cette page",n(j.views),"ouvertures et actualisations manuelles")+card("Actualisations automatiques",n(j.auto),"toutes les 15 s par page ouverte")+'</div>';
  h+='<h2>Part servie par le cache</h2><div class="list bars">'+bar("Servies par le cache",hit,tot,"var(--ok)")+bar("Envoyées à MET",tot-hit,tot,"var(--acc)")+'</div>';
  h+='<h2>Origine des réponses</h2><div class="list bars">'+bar("Cache valide (HIT)",j.st.HIT,tot,"var(--ok)")+bar("Regroupées (COALESCED)",j.st.COALESCED,tot,"var(--ok)")+bar("Revalidées auprès de MET",j.st.REVALIDATED,tot)+bar("Nouvelles (MISS)",j.st.MISS,tot,"var(--warn)")+'</div>';
- h+='<h2>Limite de requêtes vers MET</h2><div class="g">'+card("Cette seconde",n(j.cur)+" / "+n(cfg.limit),"",0)+card("Pic du jour",n(j.peak)+" / "+n(cfg.limit),"par seconde")+
+ h+='<h2>Limite de requêtes vers MET</h2><div class="g">'+card("Cette seconde",n(j.cur)+" / "+n(cfg.limit),"")+card("Pic du jour",n(j.peak)+" / "+n(cfg.limit),"par seconde")+
   card("Requêtes retardées",n(j.delayed),pc(j.delayed,j.met)+" des appels MET")+card("Attente maximale",ms(j.wmax),"limite "+ms(cfg.maxWait||0))+'</div>';
  h+='<h2>Rapidité</h2><div class="list">'+row("Réponse moyenne (utilisateur)",j.mn?ms(j.ms/j.mn):"—")+row("Réponse la plus lente",j.mn?ms(j.msmax):"—")+row("MET : durée moyenne",j.un?ms(j.ums/j.un):"—")+row("MET : durée maximale",j.un?ms(j.umax):"—")+'</div>';
  const ups=Object.entries(j.up||{}).sort((a,b)=>a[0]<b[0]?-1:1),ut=ups.reduce((s,x)=>s+x[1],0);
  h+='<h2>Réponses de MET</h2><div class="list bars">'+(ups.length?ups.map(([k,v])=>bar(k==="200"?"200 · données reçues":k==="304"?"304 · inchangé":k==="429"?"429 · trop de requêtes":k==="403"?"403 · refusé":k==="5xx"?"5xx · panne MET":k,v,ut,k==="200"||k==="304"?"var(--ok)":"var(--bad)")).join(""):'<div class="row"><span>Aucun appel aujourd’hui</span><b>—</b></div>')+'</div>';
  const rs=Object.entries(j.route||{}).sort((a,b)=>b[1]-a[1]);
  h+='<h2>Types de requêtes</h2><div class="list bars">'+(rs.length?rs.map(([k,v])=>bar(k,v,tot)).join(""):'<div class="row"><span>Aucune requête</span><b>—</b></div>')+'</div>';
- const H=j.h||[],mx=Math.max(1,...H.map(x=>x[0]+x[1]+x[2]));
- h+='<h2>Dernières 24 heures (heure UTC)</h2><div class="chart"><div class="ch">'+H.map((x,i)=>`<div title="${i} h : ${x[0]} MET, ${x[1]} cache, ${x[2]} erreurs">`+
-  `<i style="height:${100*x[0]/mx}%;background:var(--acc)"></i><i style="height:${100*x[1]/mx}%;background:var(--ok)"></i><i style="height:${100*x[2]/mx}%;background:var(--bad)"></i></div>`).join("")+
-  '</div><div class="ax"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div><div class="lg"><span><i style="background:var(--acc)"></i>MET</span><span><i style="background:var(--ok)"></i>cache</span><span><i style="background:var(--bad)"></i>erreurs</span></div></div>';
- h+='<h2>Événements</h2><div class="list">'+row("Dernier appel à MET",ago(j.last&&j.last.met,now))+
-  row("Dernière erreur",j.last&&j.last.err?`<span class="bad">${ago(j.last.err.t,now)}</span><br><small style="color:var(--mut);font-weight:400">${esc(j.last.err.s)} · ${esc(j.last.err.m)}</small>`:'<span class="ok">aucune</span>')+
-  row("Compteurs suivis depuis",dur(now-j.since))+'</div>';
- h+='<h2>Configuration</h2><div class="list">'+row("Limite vers MET",n(cfg.limit)+" par seconde")+row("Attente maximale en file",ms(cfg.maxWait||0))+row("Durée du cache",cfg.ttlH+" h (minimum MET respecté)")+
-  row("Version périmée si MET est en panne",cfg.staleH+" h")+row("Précision des lieux",cfg.coordDec+" décimales (~1,1 km)")+(j.local?row("Compteurs","locaux (Durable Object absent)"):row("Compteurs","partagés (Durable Object)"))+'</div>';
-
- const T=j.total||{},today={d:j.day,req:j.req,met:j.met,hit:j.hit,err:j.err,places:j.places};
- const hd=(x,k)=>`<tr><td>${esc(x[k])}</td><td>${n(x.req)}</td><td>${n(x.met)}</td><td>${pc(x.hit,x.req)}</td><td>${n(x.err)}</td>${x.places!=null?`<td>${n(x.places)}</td>`:""}</tr>`;
- const days=[today,...(j.hist||[]).slice().reverse()].slice(0,31);
- h+='<h2>Par jour (31 derniers jours)</h2><div class="chart" style="overflow-x:auto"><table><tr><th>Jour</th><th>Requêtes</th><th>MET</th><th>Cache</th><th>Err.</th><th>Lieux</th></tr>'+days.map(x=>hd(x,"d")).join("")+'</table></div>';
- const mons=Object.keys(j.months||{}).sort().reverse().slice(0,12).map(k=>({m:k,...j.months[k]}));
- h+='<h2>Par mois (12 derniers mois)</h2><div class="chart" style="overflow-x:auto"><table><tr><th>Mois</th><th>Requêtes</th><th>MET</th><th>Cache</th><th>Err.</th></tr>'+(mons.length?mons.map(x=>hd(x,"m")).join(""):'<tr><td colspan="5">Aucune donnée</td></tr>')+'</table></div>';
- h+='<h2>Statistique générale (depuis le '+new Date(T.since||j.since).toLocaleDateString("fr-FR")+')</h2><div class="g">'+
-  card("Requêtes reçues",n(T.req),"au total")+card("Envoyées à MET",n(T.met),"au total")+card("Servies par le cache",n(T.hit),pc(T.hit,T.req))+card("Erreurs",n(T.err),pc(T.err,T.req))+
-  card("Réponse moyenne",T.mn?ms(T.ms/T.mn):"—","utilisateur")+card("MET : durée moyenne",T.un?ms(T.ums/T.un):"—","")+'</div>';
- document.getElementById("app").innerHTML=h;
+ const H=j.h||[];
+ h+='<h2>Dernières 24 heures (heure UTC)</h2><div class="chart">'+stack(H.map((x,i)=>({t:i+" h : "+x[0]+" MET, "+x[1]+" cache, "+x[2]+" erreurs",v:x})))+'<div class="ax"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>'+legend+'</div>';
+ const today={d:j.day,views:j.views,req:j.req,met:j.met,hit:j.hit,err:j.err,places:j.places},days=[today,...(j.hist||[]).slice().reverse()].slice(0,31);
+ h+='<h2>Les 31 derniers jours</h2>'+tbl(["Jour","Vues","Requêtes","MET","Cache","Err.","Lieux"],days.map(x=>line(x,"d")));
+ h+='<h2>Événements du jour</h2><div class="list">'+row("Dernier appel à MET",ago(j.last&&j.last.met,now))+
+  row("Dernière erreur",j.last&&j.last.err?`<span class="bad">${ago(j.last.err.t,now)}</span><br><small style="color:var(--mut);font-weight:400">${esc(j.last.err.s)} · ${esc(j.last.err.m)}</small>`:'<span class="ok">aucune</span>')+'</div>';
+ document.getElementById("app-day").innerHTML=h;
 }
-async function load(){
- const s=document.getElementById("st");s.textContent="Chargement…";
- try{const r=await fetch(PROXY+"stats",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);draw(await r.json());s.textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR")+" · actualisation toutes les 15 s"}
- catch(e){s.textContent="Indisponible : "+(e&&e.message||"connexion coupée")}
+function drawMonth(j){
+ const ks=Object.keys(j.months||{}).sort().reverse(),cur=ks[0],c=cur?j.months[cur]:{req:0,met:0,hit:0,err:0,views:0,auto:0};
+ let h='<h2>Mois en cours'+(cur?' · '+mlab(cur):'')+'</h2><div class="g">'+
+  card("Requêtes reçues",n(c.req),"")+card("Envoyées à MET",n(c.met),"")+card("Servies par le cache",n(c.hit),pc(c.hit,c.req))+card("Erreurs",`<span class="${c.err?"bad":"ok"}">${n(c.err)}</span>`,pc(c.err,c.req))+
+  card("Consultations de cette page",n(c.views),"")+card("Actualisations automatiques",n(c.auto),"")+'</div>';
+ h+='<h2>Part servie par le cache</h2><div class="list bars">'+bar("Servies par le cache",c.hit,c.req,"var(--ok)")+bar("Envoyées à MET",c.req-c.hit,c.req,"var(--acc)")+'</div>';
+ const ms12=ks.slice(0,12).reverse();
+ if(ms12.length)h+='<h2>12 derniers mois</h2><div class="chart">'+stack(ms12.map(k=>{const m=j.months[k],cache=m.hit,metc=m.req-m.hit-m.err;return{t:mlab(k)+" : "+m.req+" requêtes",v:[Math.max(0,metc),cache,m.err]}}))+'<div class="ax"><span>'+mlab(ms12[0])+'</span><span>'+mlab(ms12[ms12.length-1])+'</span></div>'+legend.replace(">MET<",">envoyées à MET<")+'</div>';
+ h+='<h2>Mois par mois</h2>'+tbl(["Mois","Vues","Requêtes","MET","Cache","Err."],ks.length?ks.slice(0,12).map(k=>line({m:mlab(k),...j.months[k]},"m")):['<tr><td colspan="6">Aucune donnée</td></tr>']);
+ document.getElementById("app-month").innerHTML=h;
+}
+function drawTotal(j){
+ const T=j.total||{},cfg=j.cfg||{},now=j.now;
+ let h='<h2>Depuis le '+new Date(T.since||j.since).toLocaleDateString("fr-FR")+' ('+dur(now-(T.since||j.since))+')</h2><div class="g">'+
+  card("Requêtes reçues",n(T.req),"au total")+card("Envoyées à MET",n(T.met),"au total")+card("Servies par le cache",n(T.hit),pc(T.hit,T.req))+card("Erreurs",`<span class="${T.err?"bad":"ok"}">${n(T.err)}</span>`,pc(T.err,T.req))+
+  card("Consultations de cette page",n(T.views),"au total")+card("Actualisations automatiques",n(T.auto),"au total")+
+  card("Réponse moyenne",T.mn?ms(T.ms/T.mn):"—","côté utilisateur")+card("MET : durée moyenne",T.un?ms(T.ums/T.un):"—","")+'</div>';
+ h+='<h2>Part servie par le cache</h2><div class="list bars">'+bar("Servies par le cache",T.hit,T.req,"var(--ok)")+bar("Envoyées à MET",T.req-T.hit,T.req,"var(--acc)")+'</div>';
+ h+='<h2>Configuration</h2><div class="list">'+row("Limite vers MET",n(cfg.limit)+" par seconde")+row("Attente maximale en file",ms(cfg.maxWait||0))+row("Durée du cache",cfg.ttlH+" h (minimum MET respecté)")+
+  row("Version périmée si MET est en panne",cfg.staleH+" h")+row("Précision des lieux",cfg.coordDec+" décimales (~1,1 km)")+row("Compteurs",j.local?"locaux (Durable Object absent)":"partagés (Durable Object)")+'</div>';
+ document.getElementById("app-total").innerHTML=h;
+}
+function draw(j){
+ const tot=j.req,errRate=tot?j.err/tot:0,recentErr=j.last&&j.last.err&&j.now-j.last.err.t<3600e3,b=document.getElementById("badge");
+ b.textContent=recentErr||errRate>.05?"erreurs récentes":"fonctionne normalement";b.className="badge "+(errRate>.2?"bad":recentErr||errRate>.05?"warn":"ok");
+ drawDay(j);drawMonth(j);drawTotal(j);
+}
+function tab(t){
+ if(!["day","month","total"].includes(t))t="day";
+ document.querySelectorAll(".sec").forEach(e=>e.classList.toggle("on",e.id==="sec-"+t));
+ document.querySelectorAll(".tabs button").forEach(e=>e.classList.toggle("on",e.dataset.t===t));
+ try{history.replaceState(null,"","#"+t)}catch(e){}
+}
+let busy=false,last=0;
+async function load(auto){
+ if(busy&&auto)return;busy=true;const s=document.getElementById("st"),ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+ if(!auto)s.textContent="Chargement…";
+ try{const r=await fetch(PROXY+"stats?"+(auto?"a=1&":"")+"t="+Date.now(),{cache:"no-store",signal:ac.signal});if(!r.ok)throw new Error("HTTP "+r.status);draw(await r.json());last=Date.now();s.textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR")+" · actualisation automatique toutes les 15 s"}
+ catch(e){s.textContent="Indisponible : "+(e&&e.name==="AbortError"?"délai dépassé":e&&e.message||"connexion coupée")+" · nouvel essai dans 15 s"}
+ finally{clearTimeout(to);busy=false}
 }
 const SC={day:"les statistiques par jour (jour en cours et historique)",month:"les statistiques par mois",total:"la statistique générale",all:"TOUTES les statistiques"};
-async function reset(scope){
- const k=document.getElementById("key").value,m=document.getElementById("rm");
+async function reset(scope,btn){
+ const box=btn.closest(".rbox"),k=box.querySelector(".key").value,m=box.querySelector(".rm");
  if(!k){m.textContent="Saisis le mot de passe.";return}
  if(!confirm("Réinitialiser "+SC[scope]+" ? Cette action est définitive."))return;
  m.textContent="Réinitialisation…";
  try{const r=await fetch(PROXY+"stats/reset",{method:"POST",headers:{"X-Key":k,"Content-Type":"application/json"},body:JSON.stringify({scope})});const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||"HTTP "+r.status);m.innerHTML='<span class="ok">Fait : '+SC[scope]+' remises à zéro.</span>';load()}
+  if(!r.ok)throw new Error(j.error||"HTTP "+r.status);m.innerHTML='<span class="ok">Fait : '+SC[scope]+' remises à zéro.</span>';load(false)}
  catch(e){m.innerHTML='<span class="bad">Échec : '+esc(e&&e.message||"connexion coupée")+'</span>'}
 }
-load();setInterval(load,15000);
+tab(location.hash.slice(1));
+load(false);
+setInterval(()=>load(true),15000);
+/* Safari suspend les minuteries quand la page passe en arrière-plan : on actualise dès qu'elle redevient visible */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-last>5000)load(true)});
+window.addEventListener("pageshow",e=>{if(e.persisted||Date.now()-last>5000)load(true)});
+window.addEventListener("focus",()=>{if(Date.now()-last>5000)load(true)});
 </script></body></html>
