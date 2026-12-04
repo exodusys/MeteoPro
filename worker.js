@@ -19,15 +19,37 @@ function takeSlot(st, now) {
   st.n++;
   return Math.max(0, st.w - now);   // ms à attendre avant de partir (0 = tout de suite)
 }
-export class Limiter {   // Durable Object unique « met » : un seul exemplaire dans le monde, donc compteur partagé par tous les isolats
-  constructor() { this.st = { w: null, n: 0 }; }
-  async fetch() { const wait = takeSlot(this.st, Date.now()); return new Response(String(wait)); }
+/* Statistiques globales (tous les utilisateurs, depuis minuit UTC) : requêtes envoyées à MET, réponses servies par le cache, pic par seconde. */
+const day = () => new Date().toISOString().slice(0, 10);
+function bump(S, kind, now) {
+  if (S.day !== day()) { S.day = day(); S.met = 0; S.hit = 0; S.peak = 0; }
+  if (kind === "met") S.met++; else if (kind === "hit") S.hit++;
 }
-const localSt = { w: null, n: 0 };   // repli si le Durable Object n'est pas configuré (limite alors par isolat seulement)
+export class Limiter {   // Durable Object unique « met » : un seul exemplaire dans le monde, donc compteurs partagés par tous les isolats
+  constructor(state) {
+    this.state = state; this.st = { w: null, n: 0 }; this.S = { day: day(), met: 0, hit: 0, peak: 0 };
+    state.blockConcurrencyWhile(async () => { const v = await state.storage.get("S"); if (v) this.S = v; });
+  }
+  async fetch(req) {
+    const p = new URL(req.url).pathname, now = Date.now();
+    if (p === "/hit") { bump(this.S, "hit", now); this.state.storage.put("S", this.S); return new Response("ok"); }
+    if (p === "/stats") {
+      bump(this.S, "", now);
+      const cur = this.st.w != null && now < this.st.w + 1000 ? this.st.n : 0;
+      return new Response(JSON.stringify({ ...this.S, cur, limit: MET_PER_SEC, now }), { headers: { "Content-Type": "application/json" } });
+    }
+    const wait = takeSlot(this.st, now); bump(this.S, "met", now);
+    if (wait === 0 && this.st.n > this.S.peak) this.S.peak = this.st.n;
+    else if (wait > 0) this.S.peak = Math.max(this.S.peak, MET_PER_SEC);
+    this.state.storage.put("S", this.S);
+    return new Response(String(wait));
+  }
+}
+const localSt = { w: null, n: 0 }, localS = { day: day(), met: 0, hit: 0, peak: 0 };   // repli si le Durable Object n'est pas configuré (limite alors par isolat seulement)
 async function metSlot(env) {
   let wait;
   if (env.LIMITER) { const r = await env.LIMITER.get(env.LIMITER.idFromName("met")).fetch("https://limiter/"); wait = +(await r.text()); }
-  else wait = takeSlot(localSt, Date.now());
+  else { wait = takeSlot(localSt, Date.now()); bump(localS, "met"); localS.peak = Math.max(localS.peak, localSt.n); }
   if (wait > MAX_WAIT) throw Object.assign(new Error("MET : file d'attente pleine"), { status: 429 });
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
 }     // coalescence des requêtes identiques dans un même isolat
@@ -129,11 +151,18 @@ export default {
     const url = new URL(req.url);
     const route = url.pathname.replace(/^\/+/, "");
     if (route === "") return new Response("Météo Pro proxy · données : MET Norway (CC BY 4.0)", { headers: cors });
+    if (route === "stats") {   // statistiques publiques (aucune donnée personnelle) pour les Réglages de l'appli
+      let j;
+      if (env.LIMITER) j = await (await env.LIMITER.get(env.LIMITER.idFromName("met")).fetch("https://limiter/stats")).json();
+      else { bump(localS, ""); j = { ...localS, cur: localSt.w != null && Date.now() < localSt.w + 1000 ? localSt.n : 0, limit: MET_PER_SEC, now: Date.now(), local: true }; }
+      return json(j, 200, { ...Object.fromEntries(cors), "Cache-Control": "public, max-age=10" });
+    }
     if (!ROUTES[route]) return json({ error: "route inconnue" }, 404, Object.fromEntries(cors));
     const o = normalize(route, url.searchParams);
     if (!o) return json({ error: "paramètres invalides" }, 400, Object.fromEntries(cors));
     try {
       const { e, st } = await load(route, o, env, ctx);
+      if (st === "HIT" && route.startsWith("locationforecast")) { if (env.LIMITER) ctx.waitUntil(env.LIMITER.get(env.LIMITER.idFromName("met")).fetch("https://limiter/hit")); else bump(localS, "hit"); }
       const h = new Headers(cors);
       h.set("Expires", new Date(e.exp).toUTCString());
       h.set("Cache-Control", "public, max-age=" + Math.max(0, Math.floor((e.exp - Date.now()) / 1000)));
