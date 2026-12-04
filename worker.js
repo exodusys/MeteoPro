@@ -75,11 +75,14 @@ class Agg {
       if (!this.PM[i.key] && M.places < 5000) { this.PM[i.key] = 1; M.places++; this.pdirty = true; }
       if (!this.PT[i.key] && this.T.places < 20000) { this.PT[i.key] = 1; this.T.places++; this.pdirty = true; }
     }
-    if (i.u) {   // utilisateurs distincts (identifiant anonyme aléatoire de l'appli, sans lien avec l'adresse IP) : jour, mois, total
-      if (!this.ID.d[i.u] && this.S.users < 20000) { this.ID.d[i.u] = 1; this.S.users++; this.pdirty = true; }
-      if (!this.ID.m[i.u] && M.users < 50000) { this.ID.m[i.u] = 1; M.users++; this.pdirty = true; }
-      if (!this.ID.t[i.u] && this.T.users < 100000) { this.ID.t[i.u] = 1; this.T.users++; this.pdirty = true; }
-    }
+    if (i.u) this.addUser(i.u, M);
+    this.dirty = true;
+  }
+  addUser(u, M) {   // utilisateurs distincts (identifiant anonyme aléatoire de l'appli, sans lien avec l'adresse IP) : jour, mois, total
+    M = M || this.mon();
+    if (!this.ID.d[u] && this.S.users < 20000) { this.ID.d[u] = 1; this.S.users++; this.pdirty = true; }
+    if (!this.ID.m[u] && M.users < 50000) { this.ID.m[u] = 1; M.users++; this.pdirty = true; }
+    if (!this.ID.t[u] && this.T.users < 100000) { this.ID.t[u] = 1; this.T.users++; this.pdirty = true; }
     this.dirty = true;
   }
   setV(v) { if (v !== this.V) { this.U = { v, ids: {}, n: 0 }; this.pdirty = true; } this.V = v; this.dirty = true; }
@@ -116,6 +119,7 @@ export class Limiter {   // Durable Object unique « met » : un seul exemplaire
   async fetch(req) {
     const p = new URL(req.url).pathname, now = Date.now();
     if (p === "/vset") { this.A.setV(+new URL(req.url).searchParams.get("v") || 0); this.save(); return new Response("ok"); }
+    if (p === "/user") { this.A.roll(); this.A.addUser(new URL(req.url).searchParams.get("u")); this.save(); return new Response("ok"); }
     if (p === "/udone") { const q = new URL(req.url).searchParams; this.A.done(q.get("u"), q.get("v")); this.save(); return new Response("ok"); }
     if (p === "/vget") return new Response(String(this.A.V));
     if (p === "/reset") { this.A.reset(new URL(req.url).searchParams.get("scope")); this.save(); return new Response("ok"); }
@@ -126,6 +130,11 @@ export class Limiter {   // Durable Object unique « met » : un seul exemplaire
   }
 }
 let vMemo = null;
+/* date (ms) de la dernière mise à jour du fichier villes demandée (0 = aucune) ; mémorisée 60 s pour ménager le Durable Object */
+async function getV(env) {
+  if (!vMemo || Date.now() - vMemo.t > 60e3) vMemo = { t: Date.now(), v: env.LIMITER ? +(await (await stub(env).fetch("https://limiter/vget")).text()) : localA.V };
+  return vMemo.v;
+}
 const localSt = { w: null, n: 0 }, localA = new Agg();   // repli si le Durable Object n'est pas configuré (limite et compteurs alors par isolat seulement)
 const stub = env => env.LIMITER.get(env.LIMITER.idFromName("met"));
 async function metSlot(env) {
@@ -172,7 +181,7 @@ function corsHeaders(origin, env) {
   }
   h.set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS");
   h.set("Access-Control-Allow-Headers", "Accept, If-Modified-Since, Content-Type, X-Key, X-Uid");
-  h.set("Access-Control-Expose-Headers", "Expires, Last-Modified, X-Cache");
+  h.set("Access-Control-Expose-Headers", "Expires, Last-Modified, X-Cache, X-Villes");
   h.set("Access-Control-Max-Age", "86400");
   return h;
 }
@@ -236,12 +245,12 @@ export default {
     const url = new URL(req.url);
     const route = url.pathname.replace(/^\/+/, "");
     if (route === "") return new Response("Météo Pro proxy · données : MET Norway (CC BY 4.0)", { headers: cors });
-    const uid = (req.headers.get("X-Uid") || "").toLowerCase(), uidOK = /^[a-f0-9]{8}$/.test(uid) ? uid : "";
+    const uid = (url.searchParams.get("u") || "").toLowerCase(), uidOK = /^[a-f0-9]{8}$/.test(uid) ? uid : "";   // identifiant anonyme envoyé une fois par lancement avec la requête « config » (pas d'en-tête personnalisé : pas de requête de pré-vérification CORS)
     if (route === "config") {
+      if (uidOK) { if (env.LIMITER) ctx.waitUntil(stub(env).fetch("https://limiter/user?u=" + uidOK).catch(() => {})); else { localA.roll(); localA.addUser(uidOK); } }
       const dn = url.searchParams.get("done");   // l'appareil confirme avoir rechargé le fichier pour cette demande
       if (dn && uidOK) { if (env.LIMITER) ctx.waitUntil(stub(env).fetch("https://limiter/udone?u=" + uidOK + "&v=" + encodeURIComponent(dn)).catch(() => {})); else localA.done(uidOK, dn); }   // public : date de mise à jour du fichier villes demandée (ms ; 0 = aucune) ; mémorisé 60 s pour ménager le Durable Object
-      if (!vMemo || Date.now() - vMemo.t > 60e3) vMemo = { t: Date.now(), v: env.LIMITER ? +(await (await stub(env).fetch("https://limiter/vget")).text()) : localA.V };
-      return json({ villesV: vMemo.v }, 200, { ...Object.fromEntries(cors), "Cache-Control": "no-store" });
+      return json({ villesV: await getV(env) }, 200, { ...Object.fromEntries(cors), "Cache-Control": "no-store" });
     }
     if (route === "stats/villes") {   // active / désactive la mise à jour forcée du fichier villes chez les utilisateurs (même mot de passe STATS_KEY)
       const ch = Object.fromEntries(cors);
@@ -283,6 +292,7 @@ export default {
       h.set("Expires", new Date(e.exp).toUTCString());
       h.set("Cache-Control", "public, max-age=" + Math.max(0, Math.floor((e.exp - Date.now()) / 1000)));
       h.set("X-Cache", st + (e.stale ? "-STALE" : ""));
+      if (uidOK) { try { h.set("X-Villes", String(await getV(env))); } catch (err) {} }   // l'appli (une fois par jour, avec son identifiant « u ») y lit la date de mise à jour des villes
       if (e.lm) h.set("Last-Modified", e.lm);
       const ims = Date.parse(req.headers.get("If-Modified-Since") || "");
       if (e.lm && isFinite(ims) && Date.parse(e.lm) <= ims) return new Response(null, { status: 304, headers: h });

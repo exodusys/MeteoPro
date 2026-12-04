@@ -351,7 +351,7 @@ const metFetch=async(u,h)=>{
  metCount(u);
  if(!PROXY)return fetch(u,{headers:h});
  const pth=u.slice(MET.length).split("?")[0];
- try{const r=await fetch(u,{headers:UID?{...h,"X-Uid":UID}:h});if(r.status>=500||r.status===429){MS.le="HTTP "+r.status+" ("+pth+")";metSave();metShow()}if(r.status<500&&r.status!==429){const x=(r.headers.get("x-cache")||"").split("-")[0]+(/STALE/.test(r.headers.get("x-cache")||"")?"-STALE":"");if(x){MS.cf=MS.cf||{};MS.cf[x]=(MS.cf[x]||0)+1;metSave();metShow()}return r}}catch(e){MS.le=((e&&e.message)||"erreur réseau")+" ("+pth+")";metSave();metShow()}
+ try{const r=await fetch(cfgUrl(u),{headers:h});cfgSeen(r);if(r.status>=500||r.status===429){MS.le="HTTP "+r.status+" ("+pth+")";metSave();metShow()}if(r.status<500&&r.status!==429){const x=(r.headers.get("x-cache")||"").split("-")[0]+(/STALE/.test(r.headers.get("x-cache")||"")?"-STALE":"");if(x){MS.cf=MS.cf||{};MS.cf[x]=(MS.cf[x]||0)+1;metSave();metShow()}return r}}catch(e){MS.le=((e&&e.message)||"erreur réseau")+" ("+pth+")";metSave();metShow()}
  const du=MET_DIRECT+u.slice(MET.length);metBump("fb");metCount(du);
  return fetch(du,{headers:h});   // repli : proxy indisponible → MET Norway en direct
 };
@@ -1444,15 +1444,25 @@ function olcEncode(la,lo){la=Math.max(-89.99999,Math.min(89.99999,la));lo=((lo+1
 // ---- liste de villes GeoNames (villes.json, CC BY 4.0), recherche hors ligne, sans quota ----
 let VL=null,VLp=null;
 const vilInfo=()=>{const e=$("vilSub");if(e)e.textContent=VL?VL.d.length.toLocaleString("fr-FR")+" villes en mémoire sur cet appareil":"Fichier villes.json (recherche de villes)"};
-/* mise à jour du fichier villes demandée par l'administrateur (page de statistiques) : le Worker publie une date ; si le fichier de cet appareil est plus ancien que cette date (et qu'elle est passée), on recharge villes.json depuis le serveur une seule fois */
-async function checkVillesV(){
+/* UNE SEULE requête pour tout : une fois par jour (jour UTC), la requête de prévisions porte l'identifiant anonyme « u » (le Worker compte l'utilisateur)
+   et la réponse porte l'en-tête X-Villes (date de la dernière mise à jour du fichier villes demandée dans la page de statistiques). */
+const cfgDay=()=>new Date().toISOString().slice(0,10);
+const cfgDue=()=>{try{return localStorage.getItem("meteoCfgD")!==cfgDay()}catch(e){return false}};
+const cfgUrl=u=>(UID&&PROXY&&u.indexOf(PROXY)==0&&cfgDue())?u+(u.indexOf("?")<0?"?":"&")+"u="+UID:u;
+let cfgBusy=false;
+function cfgSeen(r){
+ try{const x=r&&r.headers&&r.headers.get("x-villes");if(x==null||x==="")return;villesSeen(+x||0)}catch(e){}
+}
+async function villesSeen(v){
+ if(cfgBusy)return;cfgBusy=true;
  try{
-  const r=await fetch(PROXY+"config",{cache:"no-store"});if(!r.ok)return;const v=+((await r.json()).villesV)||0;if(v<=0||v>Date.now())return;
-  let old=0;try{old=+localStorage.getItem("meteoVillesT")||0}catch(e){}if(old>=v)return;
-  const x=await fetch("villes.json?v=1",{cache:"reload"});if(!x.ok)return;const j=await x.json();if(!j||!Array.isArray(j.d)||!j.d.length)return;
-  VL=j;VLp=null;vilInfo();try{localStorage.setItem("meteoVillesT",String(Date.now()))}catch(e){}
-  if(UID)fetch(PROXY+"config?done="+v,{cache:"no-store",headers:{"X-Uid":UID}}).catch(()=>{});   // confirme au Worker (compteur « appareils mis à jour »)
- }catch(e){}
+  const done=()=>{try{localStorage.setItem("meteoCfgD",cfgDay())}catch(e){}};
+  if(v<=0||v>Date.now()){done();return}
+  let old=0;try{old=+localStorage.getItem("meteoVillesT")||0}catch(e){}if(old>=v){done();return}
+  const x=await fetch("villes.json?v=1",{cache:"reload"});if(!x.ok)return;const j=await x.json();if(!j||!Array.isArray(j.d)||!j.d.length)return;   // échec : on réessaiera à la prochaine requête
+  VL=j;VLp=null;vilInfo();try{localStorage.setItem("meteoVillesT",String(Date.now()))}catch(e){}done();
+  if(UID)fetch(PROXY+"config?done="+v+"&u="+UID,{cache:"no-store"}).catch(()=>{});   // confirme au Worker (compteur « appareils mis à jour »)
+ }catch(e){}finally{cfgBusy=false}
 }
 function loadVilles(){if(VL)return Promise.resolve(VL);
  return VLp||(VLp=fetch("villes.json?v=1",{cache:"force-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{VL=j;vilInfo();return j}).catch(()=>{VLp=null;return null}))}
@@ -1638,7 +1648,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)FX.pause();
 applyTheme();
 addEventListener("online",()=>refresh(false));
 setInterval(()=>{if(!document.hidden)refresh(false)},60000); // re-rendu chaque minute ; nouvelle requête seulement si le cache (1 h) a expiré
-setTimeout(regionize,1500);setTimeout(checkVillesV,3000);refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].includes(hv))go(hv);
+setTimeout(regionize,1500);refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].includes(hv))go(hv);
 
 ["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",ev=>{if(ev.touches.length>1||(ev.scale&&ev.scale!==1))ev.preventDefault()},{passive:false});
