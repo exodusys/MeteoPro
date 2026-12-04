@@ -183,6 +183,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
 <section class="view" id="v-cities">
   <h1 style="font-size:28px;font-weight:700;margin-bottom:14px">Villes</h1>
   <button class="icbtn" style="width:100%;margin-bottom:12px;height:44px;font:600 14px Inter;display:flex;align-items:center;justify-content:center;gap:8px" onclick="locate()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>Utiliser ma ville la plus proche</button>
+  <div id="geoCard"></div>
   <div class="swrap"><input class="search" id="search" placeholder="🔍 Rechercher une ville…" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="search"><button type="button" class="sx" id="searchX" aria-label="Effacer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="cityList"></div>
 </section>
@@ -1415,10 +1416,10 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 let SR=[],SRs="idle",srT;
 function drawCities(){
  const q=($("search").value||"").trim().toLowerCase();
- let h=CITIES.map((c,i)=>({c,i})).filter(o=>o.c.n.toLowerCase().includes(q)||o.c.c.toLowerCase().includes(q)||(o.c.rg||"").toLowerCase().includes(q)||(o.c.geo&&"ma position".includes(q))).map(({c,i})=>{
+ let G="";let h=CITIES.map((c,i)=>({c,i})).filter(o=>o.c.n.toLowerCase().includes(q)||o.c.c.toLowerCase().includes(q)||(o.c.rg||"").toLowerCase().includes(q)||(o.c.geo&&"ma position".includes(q))).map(({c,i})=>{
   const k=QK[i]?quick(QK[i]):null;
-  return`<div class="city ${i==S.city?"cur":""}" data-i="${i}"${c.geo?' data-geo="1"':""} onclick="pickCity(${i})"><div><h3${c.geo?' style="display:flex;align-items:center;gap:8px"':""}>${c.geo?'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>':""}${esc(c.n)}</h3>${`<small>${esc([c.rg,c.c].filter(Boolean).join(", "))}${k?" · "+(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0]):""}</small><br><small>${k?"Max "+T(k.hi)+"° Min "+T(k.lo)+"°":"Touchez pour afficher"}</small>`}</div><div style="display:flex;align-items:center;gap:6px"><div class="r"><div class="i" style="font-size:22px;line-height:1;margin-bottom:2px">${k?ico(k.c,k.n):""}</div><b>${k?T(k.t)+"°":"…"}</b></div><button class="x" title="Supprimer" onclick="event.stopPropagation();delCity(${i})">✕</button></div></div>`}).join("");
- if(!h&&q.length<2)h='<div class="note">Aucune ville enregistrée</div>';
+  const s=`<div class="city ${i==S.city?"cur":""}" data-i="${i}"${c.geo?' data-geo="1"':""} onclick="pickCity(${i})"><div><h3${c.geo?' style="display:flex;align-items:center;gap:8px"':""}>${c.geo?'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>':""}${esc(c.n)}</h3>${`<small>${esc([c.rg,c.c].filter(Boolean).join(", "))}${k?" · "+(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0]):""}</small><br><small>${k?"Max "+T(k.hi)+"° Min "+T(k.lo)+"°":"Touchez pour afficher"}</small>`}</div><div style="display:flex;align-items:center;gap:6px"><div class="r"><div class="i" style="font-size:22px;line-height:1;margin-bottom:2px">${k?ico(k.c,k.n):""}</div><b>${k?T(k.t)+"°":"…"}</b></div><button class="x" title="Supprimer" onclick="event.stopPropagation();delCity(${i})">✕</button></div></div>`;if(c.geo){G+=s;return""}return s}).join("");
+ if(!h&&!G&&q.length<2)h='<div class="note">Aucune ville enregistrée</div>';
  if(q.length>=2){
   h+='<div class="ct" style="margin:18px 4px 10px">'+ci("globe")+' Ajouter une ville</div>';
   if(SRs=="loading")h+='<div class="note">Recherche…</div>';
@@ -1426,7 +1427,7 @@ function drawCities(){
   else if(!SR.length)h+='<div class="note">'+(VL?'Aucun résultat':'Liste des villes introuvable (fichier villes.json manquant ou connexion coupée).')+'</div>';
   else h+=SR.map((r,k)=>{const dup=CITIES.some(c=>Math.abs(c.lat-r.latitude)<.02&&Math.abs(c.lon-r.longitude)<.02);return`<div class="city" onclick="addCity(${k})"><div><h3>${esc(r.name)}</h3><small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}${r.dist!=null?" · "+(r.dist<10?r.dist.toFixed(1):Math.round(r.dist).toLocaleString("fr-FR"))+" km":""}${dup?" · déjà ajoutée":""}</small></div><div class="r"><b style="font-size:28px">${dup?"✓":"＋"}</b></div></div>`}).join("")+'<div class="note" style="font-size:11px">Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</div>';
  }
- $("cityList").innerHTML=h;
+ $("geoCard").innerHTML=G;$("cityList").innerHTML=h;
 }
 $("searchX").onclick=()=>{const i=$("search");i.value="";i.dispatchEvent(new Event("input"));i.focus()};
 $("search").addEventListener("focus",()=>document.body.classList.add("kb"));
