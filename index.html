@@ -204,7 +204,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
     <div class="row">Compteur de requêtes<button class="tg" style="border:0;color:var(--txt);padding:8px 12px;font:600 13px Inter;cursor:pointer" onclick="resetMetStats()">Réinitialiser</button></div>
     <div class="row" style="align-items:flex-start;gap:12px"><div style="min-width:0">Liste des villes<div style="font-size:11.5px;color:var(--mut);margin-top:3px;font-weight:400;line-height:1.35" id="vilSub">Fichier villes.json (recherche de villes)</div></div><button class="tg" id="vilBtn" style="border:0;color:var(--txt);padding:8px 12px;font:600 13px Inter;cursor:pointer;flex:none" onclick="updateVilles()">Mettre à jour</button></div>
   </div>
-  <div class="card"><div class="ct">ℹ️ À propos</div><div class="sub">Météo Pro v3.0 · Prévisions : MET Norway (api.met.no, Locationforecast 2.0 et Sunrise 3.0), sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons CC BY 4.0</a> / NLOD. Les réponses sont conservées localement et ne sont renouvelées qu'après leur date d'expiration (en-tête Expires). Heures affichées dans le fuseau de chaque ville. L'indice UV est estimé (ciel clair corrigé de la nébulosité). La recherche de villes utilise la liste GeoNames (CC BY 4.0) ; le nom de « Ma position » peut venir d'OpenStreetMap Nominatim (© contributeurs OpenStreetMap, ODbL) si aucune ville n'est à moins de 40 km. Chaque lieu est ramené au centre de sa case Plus Code (~14 m) pour que tous les utilisateurs partagent la même requête. La qualité de l'air n'est pas fournie par MET Norway hors de Norvège.</div></div>
+  <div class="card"><div class="ct">ℹ️ À propos</div><div class="sub">Météo Pro v3.0 · Prévisions : MET Norway (api.met.no, Locationforecast 2.0 et Sunrise 3.0), sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons CC BY 4.0</a> / NLOD. Les réponses sont conservées localement et ne sont renouvelées qu'après leur date d'expiration (en-tête Expires). Heures affichées dans le fuseau de chaque ville. L'indice UV est estimé (ciel clair corrigé de la nébulosité). La recherche de villes utilise la liste GeoNames (CC BY 4.0). Chaque lieu est ramené au centre de sa case Plus Code (~14 m) pour que tous les utilisateurs partagent la même requête. La qualité de l'air n'est pas fournie par MET Norway hors de Norvège.</div></div>
 </section>
 </div>
 
@@ -1545,19 +1545,8 @@ async function refresh(force){
   else toast("Actualisation impossible");
  }
 }
-/* Position GPS → village / ville la plus proche. La météo est ensuite demandée pour le CENTRE de ce lieu (pas pour le GPS) :
-   la position GPS n'est jamais envoyée pour la météo, et tous les habitants du même lieu partagent la même requête / le même cache.
-   Le nom est cherché via le Worker (coordonnées arrondies à ~1 km, cache 7 jours) ; repli direct sur OpenStreetMap Nominatim. */
-async function placeOf(lat,lon){
- const q="lat="+lat.toFixed(2)+"&lon="+lon.toFixed(2);
- const tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
- let r=null;
-  if(!r||!r.n||!isFinite(+r.lat)){
-  try{const x=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=fr&"+q,{signal:tmo(3000)});
-   if(x.ok){const j=await x.json(),a=j.address||{};r={n:a.village||a.town||a.city||a.municipality||a.hamlet||a.suburb||a.county||"",c:a.country||"",lat:j.lat,lon:j.lon}}}catch(e){}
- }
- return r&&r.n&&isFinite(+r.lat)&&isFinite(+r.lon)?{n:r.n,c:r.c||"",lat:+(+r.lat).toFixed(3),lon:+(+r.lon).toFixed(3)}:null;
-}
+/* Position GPS → ville la plus proche de la liste villes.json ; la météo est demandée pour le CENTRE de cette ville (jamais pour le GPS) :
+   tous les habitants du même lieu partagent la même requête / le même cache. */
 function locate(){
  if(!navigator.geolocation){toast("Géolocalisation indisponible");return}
  toast("Localisation en cours…");
@@ -1567,9 +1556,8 @@ function locate(){
   if(k>=0&&CITIES[k].named){const o=CITIES[k],dl=(lat-o.lat)*111.2,dn=(lon-o.lon)*111.2*Math.cos(lat*Math.PI/180);
    if(Math.hypot(dl,dn)<1){S.city=k;save();go("today");refresh(false);toast("📍 "+o.n);return}}   // < 1 km du centre déjà enregistré : on garde les données en cache
   toast("Recherche du lieu…");const iv=setInterval(()=>toast("Recherche du lieu…"),1200);   // retour visuel pendant la recherche du nom
-  /* 1) ville de la liste la plus proche (≤ 40 km) : même point unique que la recherche ; 2) sinon nom via OpenStreetMap (1 requête) */
-  let pl=null;try{await loadVilles();const c=nearestCity(lat,lon,40);if(c)pl={n:c.name,c:c.country,rg:c.admin1||"",lat:c.latitude,lon:c.longitude,tz:c.timezone};
-   if(!pl){const o=await placeOf(lat,lon);if(o){const p=olcSnap(o.lat,o.lon);pl={n:o.n,c:o.c,lat:p[0],lon:p[1]}}}}catch(e){}finally{clearInterval(iv)}
+  /* ville de la liste la plus proche (≤ 40 km) : même point unique que la recherche ; sinon « Ma position » (code Plus Code) */
+  let pl=null;try{await loadVilles();const c=nearestCity(lat,lon,40);if(c)pl={n:c.name,c:c.country,rg:c.admin1||"",lat:c.latitude,lon:c.longitude,tz:c.timezone};}catch(e){}finally{clearInterval(iv)}
   S.pos={lat:+lat.toFixed(3),lon:+lon.toFixed(3)};S.posT=Date.now();delete S.posNo;save();const sn=olcSnap(lat,lon),g={n:pl?pl.n:"Ma position",c:pl?pl.c:olcEncode(lat,lon),lat:pl?pl.lat:sn[0],lon:pl?pl.lon:sn[1],alt:null,tz:(pl&&pl.tz)||Intl.DateTimeFormat().resolvedOptions().timeZone,geo:true,named:!!pl};g.olc=olcEncode(g.lat,g.lon);if(pl&&pl.rg!==undefined)g.rg=pl.rg;
   const k2=CITIES.findIndex(c=>c.geo);
   if(k2>=0&&CITIES[k2].lat===g.lat&&CITIES[k2].lon===g.lon){S.city=k2;save();go("today");refresh(false);toast("📍 "+CITIES[k2].n);return}   // même lieu

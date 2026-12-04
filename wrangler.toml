@@ -1,0 +1,18 @@
+name = "meteopro-proxy"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Identification exigée par MET Norway (application + moyen de contact). Visible publiquement dans le dépôt.
+MET_UA = "MeteoPro/1.0 exodusys@gmail.com"
+# Origines autorisées à appeler le proxy (séparées par des virgules) : ton site GitHub Pages et les tests locaux.
+ALLOWED_ORIGINS = "https://exodusys.github.io,http://localhost:8000,http://localhost:3000"
+
+# Limiteur global : 18 requêtes par seconde maximum vers MET Norway (un seul Durable Object, partagé par tous les visiteurs).
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limiter"]
