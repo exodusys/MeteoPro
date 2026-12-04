@@ -200,7 +200,6 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
     <div class="row">Alertes météo<div class="sw on" data-s="alerts"></div></div>
     <div class="row">Fond animé selon la météo<div class="sw on" data-s="dyn"></div></div>
     <div class="row">Animation météo réaliste<div class="sw on" data-s="anim"></div></div>
-    <div class="row" style="align-items:flex-start;gap:12px"><div style="min-width:0">Liste des villes<div style="font-size:11.5px;color:var(--mut);margin-top:3px;font-weight:400;line-height:1.35" id="vilSub">Fichier villes.json (recherche de villes)</div></div><button class="tg" id="vilBtn" style="border:0;color:var(--txt);padding:8px 12px;font:600 13px Inter;cursor:pointer;flex:none" onclick="updateVilles()">Mettre à jour</button></div>
   </div>
   <div class="card"><div class="ct">ℹ️ À propos</div><div class="sub">Météo Pro v3.0 · Prévisions : MET Norway (api.met.no, Locationforecast 2.0 et Sunrise 3.0), sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons CC BY 4.0</a> / NLOD. Les réponses sont conservées localement et ne sont renouvelées qu'après leur date d'expiration (en-tête Expires). Heures affichées dans le fuseau de chaque ville. L'indice UV est estimé (ciel clair corrigé de la nébulosité). La recherche de villes utilise la liste GeoNames (CC BY 4.0). Chaque lieu est ramené au centre de sa case Plus Code (~14 m) pour que tous les utilisateurs partagent la même requête. La qualité de l'air n'est pas fournie par MET Norway hors de Norvège.</div></div>
 </section>
@@ -254,6 +253,8 @@ const MET_DIRECT="https://api.met.no/weatherapi/";
 /* Proxy Cloudflare Worker (cache partagé + User-Agent identifiant). Laisser vide = appels directs à MET Norway.
    Exemple : const PROXY="https://meteopro-proxy.TON-COMPTE.workers.dev/"; */
 const PROXY="https://meteopro.zdhmch4gnb-2ab.workers.dev/";
+/* identifiant anonyme aléatoire de cet appareil (aucun lien avec l'adresse IP ni avec une personne) : sert uniquement à compter les utilisateurs distincts dans les statistiques */
+const UID=(()=>{try{let u=localStorage.getItem("meteoUid");if(!/^[a-f0-9]{8}$/.test(u||"")){u=Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(16).padStart(2,"0")).join("");localStorage.setItem("meteoUid",u)}return u}catch(e){return""}})();
 const MET=PROXY||MET_DIRECT;
 const TTL=10*60*1000;
 const cache={};      // requêtes en cache (promesses)
@@ -350,7 +351,7 @@ const metFetch=async(u,h)=>{
  metCount(u);
  if(!PROXY)return fetch(u,{headers:h});
  const pth=u.slice(MET.length).split("?")[0];
- try{const r=await fetch(u,{headers:h});if(r.status>=500||r.status===429){MS.le="HTTP "+r.status+" ("+pth+")";metSave();metShow()}if(r.status<500&&r.status!==429){const x=(r.headers.get("x-cache")||"").split("-")[0]+(/STALE/.test(r.headers.get("x-cache")||"")?"-STALE":"");if(x){MS.cf=MS.cf||{};MS.cf[x]=(MS.cf[x]||0)+1;metSave();metShow()}return r}}catch(e){MS.le=((e&&e.message)||"erreur réseau")+" ("+pth+")";metSave();metShow()}
+ try{const r=await fetch(u,{headers:UID?{...h,"X-Uid":UID}:h});if(r.status>=500||r.status===429){MS.le="HTTP "+r.status+" ("+pth+")";metSave();metShow()}if(r.status<500&&r.status!==429){const x=(r.headers.get("x-cache")||"").split("-")[0]+(/STALE/.test(r.headers.get("x-cache")||"")?"-STALE":"");if(x){MS.cf=MS.cf||{};MS.cf[x]=(MS.cf[x]||0)+1;metSave();metShow()}return r}}catch(e){MS.le=((e&&e.message)||"erreur réseau")+" ("+pth+")";metSave();metShow()}
  const du=MET_DIRECT+u.slice(MET.length);metBump("fb");metCount(du);
  return fetch(du,{headers:h});   // repli : proxy indisponible → MET Norway en direct
 };
@@ -1443,15 +1444,15 @@ function olcEncode(la,lo){la=Math.max(-89.99999,Math.min(89.99999,la));lo=((lo+1
 // ---- liste de villes GeoNames (villes.json, CC BY 4.0), recherche hors ligne, sans quota ----
 let VL=null,VLp=null;
 const vilInfo=()=>{const e=$("vilSub");if(e)e.textContent=VL?VL.d.length.toLocaleString("fr-FR")+" villes en mémoire sur cet appareil":"Fichier villes.json (recherche de villes)"};
-/* force le téléchargement de villes.json depuis le serveur et remplace la copie gardée dans le cache du navigateur */
-async function updateVilles(){
- const b=$("vilBtn"),e=$("vilSub");if(b.disabled)return;b.disabled=true;const t0=b.textContent;b.textContent="Téléchargement…";if(e)e.textContent="Téléchargement depuis le serveur…";
+/* mise à jour du fichier villes demandée par l'administrateur (page de statistiques) : le Worker publie une date ; si le fichier de cet appareil est plus ancien que cette date (et qu'elle est passée), on recharge villes.json depuis le serveur une seule fois */
+async function checkVillesV(){
  try{
-  const r=await fetch("villes.json?v=1",{cache:"reload"});if(!r.ok)throw new Error("HTTP "+r.status);
-  const j=await r.json();if(!j||!Array.isArray(j.d)||!j.d.length)throw new Error("fichier invalide");
-  VL=j;VLp=null;vilInfo();toast("Liste des villes mise à jour ("+j.d.length.toLocaleString("fr-FR")+")");
- }catch(err){vilInfo();toast("Mise à jour impossible : "+(err&&err.message||"connexion coupée"))}
- finally{b.disabled=false;b.textContent=t0}
+  const r=await fetch(PROXY+"config",{cache:"no-store"});if(!r.ok)return;const v=+((await r.json()).villesV)||0;if(v<=0||v>Date.now())return;
+  let old=0;try{old=+localStorage.getItem("meteoVillesT")||0}catch(e){}if(old>=v)return;
+  const x=await fetch("villes.json?v=1",{cache:"reload"});if(!x.ok)return;const j=await x.json();if(!j||!Array.isArray(j.d)||!j.d.length)return;
+  VL=j;VLp=null;vilInfo();try{localStorage.setItem("meteoVillesT",String(Date.now()))}catch(e){}
+  if(UID)fetch(PROXY+"config?done="+v,{cache:"no-store",headers:{"X-Uid":UID}}).catch(()=>{});   // confirme au Worker (compteur « appareils mis à jour »)
+ }catch(e){}
 }
 function loadVilles(){if(VL)return Promise.resolve(VL);
  return VLp||(VLp=fetch("villes.json?v=1",{cache:"force-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{VL=j;vilInfo();return j}).catch(()=>{VLp=null;return null}))}
@@ -1637,7 +1638,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)FX.pause();
 applyTheme();
 addEventListener("online",()=>refresh(false));
 setInterval(()=>{if(!document.hidden)refresh(false)},60000); // re-rendu chaque minute ; nouvelle requête seulement si le cache (1 h) a expiré
-setTimeout(regionize,1500);refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].includes(hv))go(hv);
+setTimeout(regionize,1500);setTimeout(checkVillesV,3000);refresh(false);const hv=location.hash.slice(1);if(["today","fc","cities","set"].includes(hv))go(hv);
 
 ["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",ev=>{if(ev.touches.length>1||(ev.scale&&ev.scale!==1))ev.preventDefault()},{passive:false});

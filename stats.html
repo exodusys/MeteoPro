@@ -24,6 +24,7 @@ button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:12px;backg
 button.rs{margin:0;padding:11px 6px;font-size:14px}
 .tabs{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:0 0 4px}
 .tabs button{margin:0;flex:1;padding:10px 4px;background:var(--card);color:var(--mut);font-size:14px}.tabs button.on{background:var(--acc);color:#fff}
+.swl{position:relative;flex:none;width:50px;height:30px}.swl input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.swl i{position:absolute;inset:0;border-radius:15px;background:var(--line);transition:.2s}.swl i:before{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.2s}.swl input:checked+i{background:var(--ok)}.swl input:checked+i:before{left:23px}
 .sec{display:none}.sec.on{display:block}
 #st,.foot{color:var(--mut);font-size:11.5px;margin-top:12px;text-align:center;line-height:1.5}
 </style></head><body><main>
@@ -46,6 +47,10 @@ button.rs{margin:0;padding:11px 6px;font-size:14px}
 <input type="password" class="key" placeholder="Mot de passe" autocomplete="off"><div class="g" style="margin-top:10px"><button class="rs" onclick="reset('total',this)">La stat générale</button><button class="rs" style="background:var(--bad)" onclick="reset('all',this)">Tout</button></div><div class="sub rm" style="margin:10px 0 0"></div></div></section>
 
 <button onclick="load()">Actualiser</button><div id="st"></div>
+<h2>Fichier des villes chez les utilisateurs</h2>
+<div class="list" style="padding:12px 14px"><div class="row" style="border:0;padding:0 0 8px;align-items:flex-start"><div style="min-width:0"><span style="color:var(--txt)">Liste des villes</span><div class="sub" id="vs" style="margin:3px 0 0">—</div></div><button class="rs" id="vbtn" style="margin:0;flex:none;padding:9px 14px;width:auto" onclick="villes()">Mettre à jour</button></div>
+<input type="password" id="vkey" placeholder="Mot de passe" autocomplete="off" class="key">
+<div class="sub" style="margin:10px 0 0">Chaque appareil recharge <code>villes.json</code> depuis le serveur une seule fois, à sa prochaine ouverture de l’appli, puis garde le fichier en cache. Mot de passe <code>STATS_KEY</code> requis.</div><div class="sub" id="vm" style="margin:8px 0 0"></div></div>
 <div class="foot">Aucune donnée personnelle : seulement des compteurs et des lieux arrondis à environ 1 km.<br>Prévisions : MET Norway (CC BY 4.0).</div>
 </main>
 <script>
@@ -68,7 +73,7 @@ function render(S,j,o){
  let h='<h2>'+o.title+'</h2><div class="g">'+
   card("Requêtes reçues",n(tot),"par les utilisateurs")+card("Envoyées à MET",n(S.met),"appels réels vers api.met.no")+
   card("Servies par le cache",n(hit),pc(hit,tot)+" des requêtes")+card("Erreurs",`<span class="${S.err?"bad":"ok"}">${n(S.err)}</span>`,pc(S.err,tot)+" des requêtes")+
-  card("Lieux distincts",n(S.places),"arrondis à ~1 km")+card("Version périmée servie",n(S.stale),"quand MET ne répond pas")+
+  card("Utilisateurs détectés",n(S.users),"appareils distincts (identifiant anonyme)")+card("Pays différents",n(Object.keys(S.ctry||{}).length),"")+card("Lieux distincts",n(S.places),"arrondis à ~1 km")+card("Version périmée servie",n(S.stale),"quand MET ne répond pas")+
   card("Consultations de cette page",n(S.views),"ouvertures et actualisations")+card("Réponse moyenne",S.mn?ms(S.ms/S.mn):"—","côté utilisateur")+'</div>';
  h+='<h2>Part servie par le cache</h2><div class="list bars">'+bar("Servies par le cache",hit,tot,"var(--ok)")+bar("Envoyées à MET",tot-hit,tot,"var(--acc)")+'</div>';
  h+='<h2>Origine des réponses</h2><div class="list bars">'+bar("Cache valide (HIT)",S.st.HIT,tot,"var(--ok)")+bar("Regroupées (COALESCED)",S.st.COALESCED,tot,"var(--ok)")+bar("Revalidées auprès de MET",S.st.REVALIDATED,tot)+bar("Nouvelles (MISS)",S.st.MISS,tot,"var(--warn)")+'</div>';
@@ -97,7 +102,23 @@ function ctryBlock(title,S){
  return '<h2>'+title+'</h2><div class="g" style="margin-bottom:10px">'+card("Pays différents",n(e.length),"")+card("Requêtes localisées",n(tot),"")+'</div>'+
   '<div class="list bars">'+(e.length?e.map(([c,v])=>bar(flag(c)+" "+esc(cname(c))+" ("+esc(c)+")",v,tot)).join(""):'<div class="row"><span>Aucune donnée</span><b>—</b></div>')+'</div>';
 }
+function vdraw(j){
+ const v=j.villesV||0;
+ const u=(j.villesU&&j.villesU.n)||0,tt=(j.total&&j.total.users)||0;
+ document.getElementById("vs").innerHTML=v>0?'Dernière mise à jour demandée le <b>'+new Date(v).toLocaleString("fr-FR")+'</b><br><b>'+n(u)+'</b> appareil'+(u>1?'s':'')+' mis à jour depuis cette demande'+(tt?' sur '+n(tt)+' détectés ('+pc(u,tt)+')':''):'Aucune mise à jour demandée';
+}
+async function villes(){
+ const k=document.getElementById("vkey").value,m=document.getElementById("vm"),b=document.getElementById("vbtn");
+ if(!k){m.textContent="Saisis le mot de passe.";return}
+ if(!confirm("Demander à tous les appareils de recharger le fichier des villes ?"))return;
+ b.disabled=true;m.textContent="Envoi…";
+ try{const r=await fetch(PROXY+"stats/villes",{method:"POST",headers:{"X-Key":k,"Content-Type":"application/json"},body:JSON.stringify({t:Date.now()})});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||"HTTP "+r.status);m.innerHTML='<span class="ok">Mise à jour demandée.</span>';load()}
+ catch(e){m.innerHTML='<span class="bad">Échec : '+esc(e&&e.message||"connexion coupée")+'</span>'}
+ finally{b.disabled=false}
+}
 function draw(j){
+ vdraw(j);
  const D=j.day,tot=D.req,errRate=tot?D.err/tot:0,recentErr=j.last&&j.last.err&&j.now-j.last.err.t<3600e3,b=document.getElementById("badge");
  b.textContent=recentErr||errRate>.05?"erreurs récentes":"fonctionne normalement";b.className="badge "+(errRate>.2?"bad":recentErr||errRate>.05?"warn":"ok");
  const days=[{d:D.day,views:D.views,req:D.req,met:D.met,hit:D.hit,err:D.err,places:D.places},...(j.hist||[]).slice().reverse()].slice(0,31);
