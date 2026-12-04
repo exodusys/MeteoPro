@@ -24,7 +24,7 @@ const day = () => new Date().toISOString().slice(0, 10);
 const month = () => new Date().toISOString().slice(0, 7);
 /* même structure pour le jour, le mois et le total : h[heure UTC] = [envoyées à MET, servies par le cache, erreurs] */
 const freshDay = d => ({ day: d, req: 0, st: { HIT: 0, MISS: 0, REVALIDATED: 0, COALESCED: 0 }, stale: 0, route: {}, up: {}, met: 0, hit: 0, err: 0,
-  ums: 0, un: 0, umax: 0, ms: 0, mn: 0, msmax: 0, views: 0, delayed: 0, wmax: 0, peak: 0, places: 0, h: Array.from({ length: 24 }, () => [0, 0, 0]) });
+  ums: 0, un: 0, umax: 0, ms: 0, mn: 0, msmax: 0, views: 0, delayed: 0, wmax: 0, peak: 0, places: 0, ctry: {}, h: Array.from({ length: 24 }, () => [0, 0, 0]) });
 const norm = (o, d) => Object.assign(freshDay(d), o || {});
 function addSlot(S, wait, n, hr) {
   S.met++; S.h[hr][0]++;
@@ -39,6 +39,7 @@ function addEv(S, i, hr) {
   if (i.ums != null) { S.ums += i.ums; S.un++; if (i.ums > S.umax) S.umax = i.ums; }
   if (i.ms != null) { S.ms += i.ms; S.mn++; if (i.ms > S.msmax) S.msmax = i.ms; }
   if (i.err) { S.err++; S.h[hr][2]++; }
+  if (i.c) S.ctry[i.c] = (S.ctry[i.c] || 0) + 1;   // pays de l'utilisateur (code à 2 lettres vu par Cloudflare ; aucune adresse IP conservée)
 }
 class Agg {
   constructor() { this.S = freshDay(day()); this.hist = []; this.M = {}; this.T = freshDay("total"); this.P = {}; this.PM = {}; this.PT = {}; this.since = Date.now(); this.last = {}; this.dirty = false; this.pdirty = false; }
@@ -239,11 +240,11 @@ export default {
     if (!ROUTES[route]) return json({ error: "route inconnue" }, 404, Object.fromEntries(cors));
     const o = normalize(route, url.searchParams);
     if (!o) return json({ error: "paramètres invalides" }, 400, Object.fromEntries(cors));
-    const t0 = Date.now(), sr = shortRoute(route), key = o.get("lat") + "," + o.get("lon");
+    const cc = (req.cf && req.cf.country) || "XX", t0 = Date.now(), sr = shortRoute(route), key = o.get("lat") + "," + o.get("lon");
     try {
       const { e, st } = await load(route, o, env, ctx);
       const own = st === "MISS" || st === "REVALIDATED";   // seule la requête qui a interrogé MET compte sa durée et son code de réponse
-      sendEv(env, ctx, { st, route: sr, key, ms: Date.now() - t0, stale: !!e.stale, ums: own ? e.ums : null, us: own ? e.us : null });
+      sendEv(env, ctx, { c: cc, st, route: sr, key, ms: Date.now() - t0, stale: !!e.stale, ums: own ? e.ums : null, us: own ? e.us : null });
       const h = new Headers(cors);
       h.set("Expires", new Date(e.exp).toUTCString());
       h.set("Cache-Control", "public, max-age=" + Math.max(0, Math.floor((e.exp - Date.now()) / 1000)));
@@ -254,7 +255,7 @@ export default {
       h.set("Content-Type", e.ctype || "application/json");
       return new Response(req.method === "HEAD" ? null : e.body, { status: 200, headers: h });
     } catch (err) {
-      sendEv(env, ctx, { st: "ERR", route: sr, key, ms: Date.now() - t0, err: err.status || 500, msg: err.message, ums: err.ums, us: err.us });
+      sendEv(env, ctx, { c: cc, st: "ERR", route: sr, key, ms: Date.now() - t0, err: err.status || 500, msg: err.message, ums: err.ums, us: err.us });
       const s = err.status === 429 || err.status === 403 ? 503 : 502;
       return json({ error: String(err.message || err) }, s, { ...Object.fromEntries(cors), "Retry-After": "300" });
     }

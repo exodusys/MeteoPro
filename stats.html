@@ -29,7 +29,7 @@ button.rs{margin:0;padding:11px 6px;font-size:14px}
 </style></head><body><main>
 <h1>Statistiques du proxy</h1>
 <p class="sub">Tous les utilisateurs de Météo Pro · <span id="badge" class="badge">…</span></p>
-<div class="tabs"><button data-t="day" onclick="tab('day')">Jour</button><button data-t="month" onclick="tab('month')">Mois</button><button data-t="total" onclick="tab('total')">Global</button></div>
+<div class="tabs"><button data-t="day" onclick="tab('day')">Jour</button><button data-t="month" onclick="tab('month')">Mois</button><button data-t="total" onclick="tab('total')">Global</button><button data-t="ctry" onclick="tab('ctry')">Pays</button></div>
 
 <section class="sec" id="sec-day"><div id="app-day"></div>
 <h2>Réinitialiser</h2><div class="list rbox" style="padding:12px 14px"><div class="sub" style="margin:0 0 10px">Mot de passe <code>STATS_KEY</code> du Worker. Action définitive.</div>
@@ -38,6 +38,8 @@ button.rs{margin:0;padding:11px 6px;font-size:14px}
 <section class="sec" id="sec-month"><div id="app-month"></div>
 <h2>Réinitialiser</h2><div class="list rbox" style="padding:12px 14px"><div class="sub" style="margin:0 0 10px">Mot de passe <code>STATS_KEY</code> du Worker. Action définitive.</div>
 <input type="password" class="key" placeholder="Mot de passe" autocomplete="off"><div class="g" style="margin-top:10px"><button class="rs" onclick="reset('month',this)">Les mois</button></div><div class="sub rm" style="margin:10px 0 0"></div></div></section>
+
+<section class="sec" id="sec-ctry"><div id="app-ctry"></div></section>
 
 <section class="sec" id="sec-total"><div id="app-total"></div>
 <h2>Réinitialiser</h2><div class="list rbox" style="padding:12px 14px"><div class="sub" style="margin:0 0 10px">Mot de passe <code>STATS_KEY</code> du Worker. Action définitive.</div>
@@ -86,18 +88,28 @@ function render(S,j,o){
   row("Version périmée si MET est en panne",cfg.staleH+" h")+row("Précision des lieux",cfg.coordDec+" décimales (~1,1 km)")+row("Compteurs",j.local?"locaux (Durable Object absent)":"partagés (Durable Object)")+'</div>';
  return h;
 }
+const CN=(()=>{try{return new Intl.DisplayNames(["fr"],{type:"region"})}catch(e){return null}})();
+const cname=c=>c==="XX"?"Inconnu":c==="T1"?"Réseau Tor":(CN&&(()=>{try{return CN.of(c)}catch(e){return c}})())||c;
+const flag=c=>/^[A-Z]{2}$/.test(c)&&c!=="XX"?String.fromCodePoint(127397+c.charCodeAt(0),127397+c.charCodeAt(1)):"🌐";
+/* requêtes par pays : jour, mois et total */
+function ctryBlock(title,S){
+ const e=Object.entries(S.ctry||{}).sort((a,b)=>b[1]-a[1]),tot=e.reduce((s,x)=>s+x[1],0);
+ return '<h2>'+title+'</h2><div class="g" style="margin-bottom:10px">'+card("Pays différents",n(e.length),"")+card("Requêtes localisées",n(tot),"")+'</div>'+
+  '<div class="list bars">'+(e.length?e.map(([c,v])=>bar(flag(c)+" "+esc(cname(c))+" ("+esc(c)+")",v,tot)).join(""):'<div class="row"><span>Aucune donnée</span><b>—</b></div>')+'</div>';
+}
 function draw(j){
  const D=j.day,tot=D.req,errRate=tot?D.err/tot:0,recentErr=j.last&&j.last.err&&j.now-j.last.err.t<3600e3,b=document.getElementById("badge");
  b.textContent=recentErr||errRate>.05?"erreurs récentes":"fonctionne normalement";b.className="badge "+(errRate>.2?"bad":recentErr||errRate>.05?"warn":"ok");
  const days=[{d:D.day,views:D.views,req:D.req,met:D.met,hit:D.hit,err:D.err,places:D.places},...(j.hist||[]).slice().reverse()].slice(0,31);
  const ks=Object.keys(j.months||{}).sort().reverse().slice(0,12),mtab=tbl(["Mois","Vues","Requêtes","MET","Cache","Err.","Lieux"],ks.length?ks.map(k=>line({m:mlab(k),...j.months[k]},"m")):['<tr><td colspan="7">Aucune donnée</td></tr>']);
  const T=j.total,mk=j.month&&j.month.day;
+ document.getElementById("app-ctry").innerHTML=ctryBlock("Aujourd’hui · "+esc(D.day)+" (UTC)",D)+ctryBlock("Mois en cours"+(mk?" · "+mlab(mk):""),j.month)+ctryBlock("Depuis le début",T)+'<div class="foot" style="text-align:left">Pays vu par Cloudflare à partir de la connexion de l’utilisateur (une VPN peut le fausser). Aucune adresse IP n’est conservée. Les compteurs se remettent à zéro avec les réinitialisations Jour, Mois et Global.</div>';
  document.getElementById("app-day").innerHTML=render(D,j,{title:"Aujourd’hui · "+esc(D.day)+" (UTC)",hours:"Par heure aujourd’hui (heure UTC)",tt:"Les 31 derniers jours",table:tbl(["Jour","Vues","Requêtes","MET","Cache","Err.","Lieux"],days.map(x=>line(x,"d")))});
  document.getElementById("app-month").innerHTML=render(j.month,j,{title:"Mois en cours"+(mk?" · "+mlab(mk):""),hours:"Par heure ce mois-ci (cumul, heure UTC)",tt:"Mois par mois",table:mtab});
  document.getElementById("app-total").innerHTML=render(T,j,{title:"Depuis le "+new Date(T.since||j.since).toLocaleDateString("fr-FR")+" ("+dur(j.now-(T.since||j.since))+")",hours:"Par heure depuis le début (cumul, heure UTC)",tt:"Mois par mois",table:mtab});
 }
 function tab(t){
- if(!["day","month","total"].includes(t))t="day";
+ if(!["day","month","total","ctry"].includes(t))t="day";
  document.querySelectorAll(".sec").forEach(e=>e.classList.toggle("on",e.id==="sec-"+t));
  document.querySelectorAll(".tabs button").forEach(e=>e.classList.toggle("on",e.dataset.t===t));
  try{history.replaceState(null,"","#"+t)}catch(e){}
