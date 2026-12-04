@@ -255,7 +255,7 @@ const p2=n=>String(n).padStart(2,"0");
 const MET_DIRECT="https://api.met.no/weatherapi/";
 /* Proxy Cloudflare Worker (cache partagé + User-Agent identifiant). Laisser vide = appels directs à MET Norway.
    Exemple : const PROXY="https://meteopro-proxy.TON-COMPTE.workers.dev/"; */
-const PROXY="https://meteopro-proxy.zdhmch4gnb-2ab.workers.dev/";
+const PROXY="https://meteopro.zdhmch4gnb-2ab.workers.dev/";
 const MET=PROXY||MET_DIRECT;
 const TTL=10*60*1000;
 const cache={};      // requêtes en cache (promesses)
