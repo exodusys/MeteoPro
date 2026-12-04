@@ -10,7 +10,8 @@
 <style>
 @property --bg1{syntax:"<color>";inherits:true;initial-value:#0b1a3a}
 @property --bg2{syntax:"<color>";inherits:true;initial-value:#1d3f7a}
-:root{--bg1:#0b1a3a;--bg2:#1d3f7a;--card:rgba(28,40,62,.42);--line:rgba(255,255,255,.16);--txt:#fff;--mut:rgba(255,255,255,.72);--acc:#5ec8ff;--onacc:#002;--track:rgba(255,255,255,.18);--track2:rgba(255,255,255,.26);--seg:rgba(0,0,0,.26);--segon:rgba(255,255,255,.24);--city1:rgba(28,40,62,.5);--city2:rgba(28,40,62,.34);--nav:rgb(10,18,40);--toastbg:#fff;--toastfg:#002;--grid:rgba(255,255,255,.08);color-scheme:dark}
+:root{--bg1:#0b1a3a;--bg2:#1d3f7a;--card:rgba(44,46,52,.5);--line:rgba(255,255,255,.16);--txt:#fff;--mut:rgba(255,255,255,.72);--acc:#5ec8ff;--onacc:#002;--track:rgba(255,255,255,.18);--track2:rgba(255,255,255,.26);--seg:rgba(0,0,0,.26);--segon:rgba(255,255,255,.24);--city1:rgba(44,46,52,.58);--city2:rgba(44,46,52,.42);--nav:rgb(10,18,40);--toastbg:#fff;--toastfg:#002;--grid:rgba(255,255,255,.08);color-scheme:dark}
+html[data-theme=dark].nightc{--card:rgba(175,180,192,.26);--city1:rgba(175,180,192,.32);--city2:rgba(175,180,192,.2)}
 html[data-theme=light]{--bg1:#8ec5f7;--bg2:#e4f1ff;--card:rgba(255,255,255,.55);--line:rgba(11,26,58,.1);--txt:#0b1a3a;--mut:rgba(11,26,58,.62);--acc:#0a74c9;--onacc:#fff;--track:rgba(11,26,58,.12);--track2:rgba(11,26,58,.18);--seg:rgba(11,26,58,.08);--segon:rgba(255,255,255,.9);--city1:rgba(255,255,255,.85);--city2:rgba(255,255,255,.45);--nav:rgba(255,255,255,.78);--toastbg:#0b1a3a;--toastfg:#fff;--grid:rgba(11,26,58,.08);color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Inter,system-ui,sans-serif;color:var(--txt);min-height:100vh;overflow-x:hidden}
@@ -1290,7 +1291,7 @@ function skySet(a,c){
 function updateSky(){
  if(lastDyn!==undefined&&lastDyn!==S.dyn)skyFast=true;lastDyn=S.dyn;
  if(!SKYS)return;{const R=document.documentElement,k=SKYS.c,bl=false;R.classList.toggle("txb",bl);R.classList.toggle("txw",!bl)}const b=document.body,h_=document.documentElement,day=!!S.dyn&&SKYS.dk<((document.documentElement.dataset.theme||"dark")=="light"?.45:-1),was=h_.classList.contains("daytxt");
- h_.classList.toggle("daytxt",day);h_.classList.toggle("cloudtxt",day&&(SKYS.cl>=55||["rain","shower","storm","sleet","snow","fog"].includes(SKYS.c)));if(was!==day)setTimeout(()=>{try{drawChart()}catch(e){}},50);
+ h_.classList.toggle("daytxt",day);h_.classList.toggle("nightc",SKYS.dk>=.5);h_.classList.toggle("cloudtxt",day&&(SKYS.cl>=55||["rain","shower","storm","sleet","snow","fog"].includes(SKYS.c)));if(was!==day)setTimeout(()=>{try{drawChart()}catch(e){}},50);
  if(!S.dyn){   // fond fixe : ciel assombri le jour, encore plus la nuit
   const k=SKYS.dk,nm=.82-.52*ss_(.2,1,k),f=v=>v*nm,d=skyDefault();
   skySet(d[0].map(f),d[1].map(f));return}
