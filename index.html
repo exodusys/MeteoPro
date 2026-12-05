@@ -622,7 +622,7 @@ const FX=(()=>{
   return{z,k:Math.random(),sc,i:(Math.random()*6)|0,x,y:H*R(-.03,.1+.36*cover)+z*H*.05,a:Math.min(1,(.4+.6*z)*(.4+cover*.8))*R(.8,1)};
  }
  const sm={r:0,s:0};let pI=0;
- function cover(){let c=st.cl/100;if(st.c=="pc")c=Math.min(1,c+.14);if(st.c=="fog")c=Math.max(c,.4);if(PRECIP.includes(st.c))c=Math.max(c,.5+.42*pI);return c}
+ function cover(){let c=st.cl/100;if(st.c=="pc")c*=.7;if(st.c=="fog")c=Math.max(c,.4);if(PRECIP.includes(st.c))c=Math.max(c,.5+.42*pI);return c}
  function setup(){
   if(!W)return;
   const cv_=0;  const fk=st.dk>.6?"n":"d";if(fk!=fogKey){fogKey=fk;fogS=mkFog((fk=="n"?PAL.night[0]:PAL.fog[0]).join(","))}
@@ -805,7 +805,7 @@ const FX=(()=>{
   }
   /* petits nuages épars devant la couche de fond : un peu plus rapides que les nuages de derrière */
   if(vis>.01){
-   const nP=Math.round(3+6*ss_(.35,1,cv_)),spd=13*wsp*.6*dd,sp=puffSp(key);
+   const nP=Math.round((3+6*ss_(.35,1,cv_))*(st.c=="pc"?.5:1)),spd=13*wsp*.6*dd,sp=puffSp(key);
    /* apparition aléatoire : un nouveau petit nuage entre de temps en temps par le côté d'où vient le vent */
    puffT-=dt;
    if(puffT<=0){puffT=(2.5+Math.random()*6)*(1.35-.5*cv_);
