@@ -707,8 +707,8 @@ const FX=(()=>{
   if(!cirT)cirT=[mkCirrus(7919),mkCirrus(15485863)];
   const ww=Math.max(W*2.4,900),hh=H*.5;
   ctx.save();ctx.translate(W*.5,H*.2);
-  [[0,0,4.5,.38,1],[1,.025,-2.8,.26,1.35]].forEach(([k,rot,sp,al,sz])=>{
-   const w2=ww*sz,xo=(((t*sp)%w2)+w2)%w2;ctx.save();ctx.rotate(rot);ctx.globalAlpha=Math.min(.55,al*va*(.85+.15*Math.sin(t*.21+k*2)));
+  [[0,0,4.5,.38,1],[1,.025,2.8,.26,1.35]].forEach(([k,rot,sp0,al,sz])=>{
+   const sp=sp0*driftDir(),w2=ww*sz,xo=(((t*sp)%w2)+w2)%w2;ctx.save();ctx.rotate(rot);ctx.globalAlpha=Math.min(.55,al*va*(.85+.15*Math.sin(t*.21+k*2)));
    for(let q=0;q<4;q++)ctx.drawImage(cirT[k],xo-w2*1.5+q*w2,-hh*sz/2,w2,hh*sz);ctx.restore()});
   ctx.restore();ctx.globalAlpha=1;
  }
@@ -764,7 +764,7 @@ const FX=(()=>{
  }
 
  /* petits nuages épars (états + sprites) */
- const puffs=[],puffCache={};let puffT=0,sunOcc=0,sunPos=null;
+ const dP=[0,0,0],puffs=[],puffCache={};let puffT=0,sunOcc=0,sunPos=null;
  function mkPuffState(init){const sc=.8+Math.random()*.45,w=Math.max(820,W*1.15)/512*190*sc;return{sc,x:init?Math.random()*W:0,y:H*(-.03+Math.random()*.43),w,v:1.6+Math.random()*.6,o:.55+Math.random()*.3,k:Math.floor(Math.random()*12),a:init?1:0}}
  function puffSp(key){
   if(puffCache.d===deck&&puffCache.k===key&&puffCache.s)return puffCache.s;
@@ -781,6 +781,7 @@ const FX=(()=>{
   puffCache.d=deck;puffCache.k=key;puffCache.s=out;return out;
  }
  function drawClouds(dt,t){
+  const nS=Math.cos(st.dir*Math.PI/180)*(.5+.5*Math.min(1,st.wind/20));   // +1 : vent du nord, −1 : vent du sud
   const dd=driftDir(),wsp=1+Math.min(st.wind,70)*.05,cv_=cover(),key=palKey(),pb=PRECIP.includes(st.c)?.8+.2*pI:1;
   const cvT=Math.min(.95,Math.max(.2,cv_)),tier=Math.abs(cvT-deckCv)>.17||deckCv<0?cvT:deckCv;
   if(cv_>.08&&(key!=deckKey||tier!==deckCv||!deck)){
@@ -789,12 +790,14 @@ const FX=(()=>{
   if(deckOld){deckT=Math.min(1,deckT+dt/(performance.now()<fastUntil?.7:5));if(deckT>=1)deckOld=null}
   const vis=Math.max(0,Math.min(1,(cv_-.06)*3));
   if(deck&&vis>.01){
-   const DA=[.1,.17,.26],DP=[110,80,60],LS=[{s:3,y:-.02,h:.26,a:.62,w:1.7},{s:7,y:-.04,h:.34,a:.85,w:1.4},{s:13,y:-.06,h:.42,a:1,w:1.15}];
+   const DS=[.0035,.006,.009],LS=[{s:3,y:-.02,h:.26,a:.62,w:1.7},{s:7,y:-.04,h:.34,a:.85,w:1.4},{s:13,y:-.06,h:.42,a:1,w:1.15}];
+   for(let l=0;l<3;l++)dP[l]+=dt*DS[l]*nS*3;
    for(let l=0;l<3;l++){
     const L=LS[l],hh=H*(L.h*.55+.14*cv_+.34*ss_(.6,1,cv_)*(.7+.3*l))*(W>600?.8:1),ww=Math.max(W*L.w,820),y=H*L.y,xo=(((t*L.s*wsp*dd*.6)%ww)+ww)%ww,
      draw=(img,al)=>{if(al<=.005)return;const A=Math.min(1,al*L.a*vis*pb*(1+.25*ss_(.7,1,cv_)));
-     /* profondeur : la couche s'approche puis s'éloigne de l'écran (zoom sinusoïdal depuis l'horizon, sans saut ni fondu → fluide) */
-     {const sc=1+DA[l]*Math.sin(t*6.2832/DP[l]+l*2.1);ctx.globalAlpha=A;ctx.save();ctx.translate(W/2,y);ctx.scale(sc,sc);const X=xo-W/2;
+     /* profondeur : vent du nord → les nuages avancent vers nous (zoom croissant depuis l'horizon) ; vent du sud → ils s'éloignent. Deux copies fondues (poids sin²) : aucun saut, dans les deux sens */
+     for(let c=0;c<2;c++){const ph=(((dP[l]+c*.5)%1)+1)%1,sc=1+.55*ph,wt=Math.pow(Math.sin(Math.PI*ph),2),xs=c?ww*.37:0;if(wt<.01)continue;
+      ctx.globalAlpha=A*wt;ctx.save();ctx.translate(W/2,y);ctx.scale(sc,sc);const X=xo+xs-W/2;
       for(let i=-2;i<=2;i++){const x=X+i*ww;if((x+ww)*sc<-W/2-2||x*sc>W/2+2)continue;ctx.drawImage(img,x,0,ww,hh)}ctx.restore()}};
     if(deckOld){draw(deckOld[l],1-deckT);draw(deck[l],deckT)}else draw(deck[l],1);
    }
@@ -808,8 +811,8 @@ const FX=(()=>{
    if(puffT<=0){puffT=(2.5+Math.random()*6)*(1.35-.5*cv_);
     if(puffs.length<nP){const q=mkPuffState(false);q.x=dd>=0?-q.w*.6:W+q.w*.6;q.a=1;puffs.push(q)}}
    let occT=0;const hh_=H*(.231+.14*cv_+.34*ss_(.6,1,cv_))*(W>600?.8:1)/170*90;
-   for(let i=puffs.length-1;i>=0;i--){const q=puffs[i],zm=1+.14*Math.sin(t*.09+q.k*1.7),w=q.w*zm;
-    q.x+=spd*q.v*dt;
+   for(let i=puffs.length-1;i>=0;i--){const q=puffs[i];if(!q.z)q.z=1;const zm=q.z,w=q.w*zm;
+    q.x+=spd*q.v*dt;q.z=Math.max(.7,Math.min(1.5,(q.z||1)*(1+.006*nS*dt)));
     if(sunPos){const ph=hh_*q.sc,dx=(sunPos[0]-q.x)/(w*.4),dy=(sunPos[1]-(q.y+ph*.5))/(ph*.5),d=Math.hypot(dx,dy),c=1-ss_(.3,1,d);occT+=c*q.o*1.15}
     if(dd>=0?q.x>W+w:q.x<-w){puffs.splice(i,1);continue}
     ctx.globalAlpha=Math.min(1,q.o*vis*pb);ctx.drawImage(sp[q.k%6],q.x-w/2,q.y,w,H*(.231+.14*cv_+.34*ss_(.6,1,cv_))*(W>600?.8:1)/170*90*q.sc*zm)}
