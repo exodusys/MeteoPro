@@ -1346,6 +1346,7 @@ function render(){
  $("vis").textContent=cur.cl+"%";$("visS").textContent=cur.fog>=30?"Brouillard probable":cloudTxt(cur.cl);
  $("pres").textContent=P(cur.pres);$("presS").textContent="Tendance "+cur.trend;
  // soleil
+ $("sunSvg").closest(".card").style.display=sun.rise&&sun.set?"":"none";
  if(sun.rise&&sun.set){
   const f=Math.max(0,Math.min(1,(now-sun.rise)/(sun.set-sun.rise))),x=20+f*260,y=80-Math.sin(f*Math.PI)*65,out=now<sun.rise||now>sun.set;
   $("sunSvg").innerHTML=`<defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd60a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="80" x2="300" y2="80" stroke="currentColor" stroke-opacity=".25"/><path d="M20 80 Q150 -50 280 80" fill="url(#sg)" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="8" fill="#ffd60a" opacity="${out?.35:1}" style="filter:drop-shadow(0 0 8px #ffd60a)"/>`;
@@ -1365,7 +1366,7 @@ function render(){
  $("moonS").innerHTML="Illumination "+Math.round(mo.frac*100)+"%<br>"+fmM(prevF,C,now)+"<br>"+fmM(nextF,C,now)+"<br>"+(mo.alt>0?"Visible dans le ciel ("+Math.round(mo.alt/MR)+"° au-dessus de l'horizon)":"Sous l'horizon")+(mt?" · "+mt:"");
 
  // trajet de la lune (même graphique que le soleil)
- {const ar=moonArc(now,C.lat,C.lon);
+ {const ar=moonArc(now,C.lat,C.lon);$("moonSvg").closest(".card").style.display=ar?"":"none";$("moonN").closest(".card").style.display=ar?"":"none";
   if(ar){const f=Math.max(0,Math.min(1,(now-ar.rise)/(ar.set-ar.rise))),x=20+f*260,y=80-Math.sin(f*Math.PI)*65,out=now<ar.rise||now>ar.set;
    $("moonSvg").innerHTML=`<defs><linearGradient id="mg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8d6ff" stop-opacity=".32"/><stop offset="1" stop-color="#c8d6ff" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="80" x2="300" y2="80" stroke="currentColor" stroke-opacity=".25"/><path d="M20 80 Q150 -50 280 80" fill="url(#mg)" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="8" fill="#dfe7ff" opacity="${out?.35:1}" style="filter:drop-shadow(0 0 8px #aebfff)"/>`;
    $("mrise").textContent="↑ "+fmtTs(ar.rise,C);$("mset").textContent="↓ "+fmtTs(ar.set,C);
