@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="theme-color" content="#0b1a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Météo Pro</title>
 <script>document.documentElement.dataset.theme="dark"</script>
@@ -43,7 +45,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .hero .t{font-size:96px;font-weight:200;letter-spacing:-4px;line-height:1;position:relative}.hero .t .nb{position:relative;display:inline-block}.hero .t .dg{position:absolute;left:100%;white-space:nowrap}.hero .t .mn{position:absolute;right:100%;white-space:nowrap}
 .hero .c{font-size:18px;font-weight:500;margin-top:4px}
 .hero .hl{color:var(--mut);font-size:14px;margin-top:4px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 6px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 6px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
 html[data-theme=light] .card{box-shadow:0 4px 18px rgba(11,26,58,.08),inset 0 1px 0 rgba(255,255,255,.6)}
 .ct{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--txt);font-weight:800;-webkit-text-stroke:.4px currentColor;margin-bottom:12px;display:flex;align-items:center;gap:6px}
 .alert{background:linear-gradient(90deg,rgba(255,170,0,.25),rgba(255,90,0,.15));border-color:rgba(255,170,0,.4)}
@@ -120,7 +122,7 @@ html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.tx
 body.kb{position:relative}
 body.kb nav{position:absolute;bottom:0;z-index:0}
 body.kb .view{position:relative;z-index:1}
-nav{position:fixed;bottom:0;left:0;right:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:var(--nav);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:10}
+nav{position:fixed;bottom:0;left:0;right:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:var(--nav);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:10}
 nav .in{display:flex;max-width:520px;width:100%;justify-content:space-around}
 nav button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font:500 10px Inter;cursor:pointer;padding:6px 10px;border-radius:12px;transition:.2s}
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
@@ -130,6 +132,7 @@ nav button.on{color:var(--txt)}nav button.on svg{stroke:var(--acc)}
 .pol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center;font-size:11px;color:var(--mut)}.pol b{display:block;color:#fff;font-size:15px}
 .note{font-size:11px;color:var(--mut);text-align:center;margin-top:10px}.note a,.sub a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--toastbg);color:var(--toastfg);padding:10px 18px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:.3s;z-index:20;pointer-events:none}.toast.on{opacity:1;transform:translateX(-50%)}
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg1,#0b1a3a);z-index:999;pointer-events:none}
 </style>
 </head>
 <body class="sunny nofade">
