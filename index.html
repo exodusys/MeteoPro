@@ -108,13 +108,85 @@ html.txw .fxon .hero .t,html.txw .fxon .hero .c,html.txw .fxon .hero .hl,html.tx
 .play{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:12px;color:var(--mut)}
 .play input{flex:1;accent-color:var(--acc)}
 .legend{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:10px}.legend span{flex:1}
-.search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:13px 16px;font:15px Inter;margin-bottom:14px;outline:none}
-.search::placeholder{color:var(--mut)}.swrap{position:relative;margin-bottom:14px}.swrap .search{margin-bottom:0;padding-right:44px}.sx{display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:var(--line);color:var(--mut);align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.search:not(:placeholder-shown)+.sx{display:flex}.search::-webkit-search-cancel-button{display:none}
-.arrd{display:none;justify-content:center;color:var(--mut);margin:-4px 0 8px}
-.city{display:flex;justify-content:space-between;align-items:center;padding:16px;border-radius:20px;margin-bottom:10px;cursor:pointer;background:linear-gradient(120deg,var(--city1),var(--city2));border:1px solid var(--line);transition:transform .2s}
-.city{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.city:active{transform:scale(.98)}.city.drag{position:relative;z-index:5;transition:none;transform:scale(1.03);box-shadow:0 14px 34px rgba(0,0,0,.4);opacity:.97}.city.drag{touch-action:none}.city.cur{border-color:#ff453a}
-.city h3{font-size:18px;font-weight:600}.city small{color:var(--mut);font-size:12px}
-.city .r{text-align:right}.city .r b{font-size:26px;font-weight:300}
+/* ===== Page Villes (refonte pro) ===== */
+#v-cities{padding-top:4px}
+.vhead{margin:2px 2px 18px}
+.vhead .veye{font-size:11px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase;color:var(--acc);margin-bottom:5px}
+.vhead h1{font-size:36px;font-weight:800;letter-spacing:-.8px;line-height:1.05}
+.vhead p{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.45}
+.locbtn{width:100%;display:flex;align-items:center;gap:13px;text-align:left;border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:15px 16px;margin-bottom:14px;cursor:pointer;color:#fff;background:linear-gradient(120deg,#0a6fe0,#2f7fe8 52%,#5e5ce6);box-shadow:0 10px 26px rgba(10,90,200,.35),inset 0 1px 0 rgba(255,255,255,.35);font-family:Inter,system-ui,sans-serif;transition:transform .18s,box-shadow .18s}
+.locbtn:active{transform:scale(.985);box-shadow:0 5px 16px rgba(10,90,200,.3)}
+.locbtn .lic{flex:none;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center}
+.locbtn .lic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.locbtn b{display:block;font-size:16px;font-weight:700;letter-spacing:-.2px}
+.locbtn small{display:block;font-size:12.5px;color:rgba(255,255,255,.82);margin-top:2px}
+.locbtn .chev{margin-left:auto;flex:none;opacity:.85}
+.locbtn .chev svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+.swrap{position:relative;margin-bottom:4px}
+.swrap .sic{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:19px;height:19px;stroke:var(--mut);fill:none;stroke-width:2.2;stroke-linecap:round;pointer-events:none}
+.search{width:100%;height:52px;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:16px;padding:0 46px 0 44px;font:16px/1.2 Inter,system-ui,sans-serif;outline:none;-webkit-appearance:none;appearance:none;transition:border-color .2s,box-shadow .2s}
+.search::placeholder{color:var(--mut)}
+.search:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 28%,transparent)}
+.sx{display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:var(--track2);color:var(--mut);align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.search:not(:placeholder-shown)+.sx{display:flex}
+.search::-webkit-search-cancel-button{display:none}
+.sect{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 2px 10px}
+.sect b{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
+.sect span{font-size:11.5px;color:var(--mut);text-align:right}
+.city{position:relative;overflow:hidden;border-radius:22px;padding:16px 16px 14px;margin-bottom:12px;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 26px rgba(2,10,30,.28),inset 0 1px 0 rgba(255,255,255,.22);background:linear-gradient(135deg,#33506e,#56748f);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s,box-shadow .18s;animation:cityIn .45s ease both;animation-delay:var(--d,0ms)}
+@keyframes cityIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.city::before{content:"";position:absolute;right:-46px;top:-64px;width:190px;height:190px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.34),transparent 72%);pointer-events:none}
+.city>*{position:relative;z-index:1}
+.city:active{transform:scale(.985)}
+.city.drag{z-index:5;transition:none;transform:scale(1.03);box-shadow:0 18px 40px rgba(0,0,0,.45);opacity:.97;touch-action:none;animation:none}
+.city.cur{border-color:rgba(255,255,255,.75);box-shadow:0 0 0 2px rgba(255,255,255,.55),0 12px 30px rgba(2,10,30,.32)}
+.city[data-cond^="clear"]{background:linear-gradient(135deg,#1769c9,#3799e0 55%,#6fb9ec)}
+.city[data-cond="clear-n"]{background:linear-gradient(135deg,#101736,#27315f 60%,#3d4a7d)}
+.city[data-cond^="pc"]{background:linear-gradient(135deg,#2c5a8c,#5583ab)}
+.city[data-cond^="cloud"]{background:linear-gradient(135deg,#42566c,#6e8499)}
+.city[data-cond^="rain"],.city[data-cond^="shower"],.city[data-cond^="sleet"]{background:linear-gradient(135deg,#234a63,#3c6b87)}
+.city[data-cond^="storm"]{background:linear-gradient(135deg,#272c4b,#4b4472)}
+.city[data-cond^="snow"]{background:linear-gradient(135deg,#557ca6,#8fb2d2)}
+.city[data-cond^="fog"]{background:linear-gradient(135deg,#57636f,#87939e)}
+.city[data-cond="none"]{background:var(--card);color:var(--txt);border-color:var(--line);box-shadow:0 6px 20px rgba(2,10,30,.16)}
+.city[data-cond="none"] .cmeta,.city[data-cond="none"] .ccond{color:var(--mut)}
+.city[data-cond="none"] .cfoot{border-top-color:var(--line)}
+.crow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cname{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:1.15}
+.pill{font-size:9.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;background:rgba(255,255,255,.24);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.pill.on{background:#fff;color:#0b3a6b;border-color:#fff}
+.cmeta{font-size:12.5px;color:rgba(255,255,255,.8);margin-top:4px;line-height:1.4}
+.ccond{font-size:13.5px;font-weight:600;color:rgba(255,255,255,.94);margin-top:11px}
+.ctemp{display:flex;align-items:center;gap:4px;padding-right:30px;flex:none}
+.ctemp .wi{font-size:42px}
+.ctemp b{font-size:40px;font-weight:300;letter-spacing:-1.5px;line-height:1}
+.city .x{position:absolute;top:10px;right:10px;z-index:2;width:26px;height:26px;padding:0;border-radius:50%;background:rgba(0,0,0,.2);color:rgba(255,255,255,.9);font-size:12px;display:grid;place-items:center}
+.city[data-cond="none"] .x{background:var(--track);color:var(--mut)}
+.cfoot{display:flex;align-items:center;gap:9px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.2);font-size:12px;font-weight:600}
+.cfoot .lo{opacity:.75}
+.rng2{flex:1;min-width:44px;height:5px;border-radius:3px;background:rgba(0,0,0,.24);position:relative}
+.rng2 i{position:absolute;top:0;height:100%;border-radius:3px;background:linear-gradient(90deg,#7dd3fc,#fde68a,#f59e0b)}
+.rng2 em{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.28);transform:translate(-50%,-50%)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.2);border-radius:999px;padding:4px 8px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.chip svg.ci{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.grip{margin-left:auto;flex:none;opacity:.55;display:grid;place-items:center}
+.grip svg{width:14px;height:20px;fill:currentColor}
+.sres{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(2,10,30,.18)}
+.srow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-user-select:none;user-select:none}
+.srow:last-child{border-bottom:0}
+.srow:active{background:var(--track)}
+.srow h3{font-size:16px;font-weight:650;letter-spacing:-.2px}
+.srow small{display:block;color:var(--mut);font-size:12px;margin-top:2px;line-height:1.4}
+.srow .dist{margin-left:auto;flex:none;font-size:11px;font-weight:700;color:var(--mut);background:var(--track);border-radius:999px;padding:4px 8px;white-space:nowrap}
+.addb{flex:none;width:34px;height:34px;border-radius:50%;border:1.6px solid var(--acc);color:var(--acc);display:grid;place-items:center;font-size:20px;font-weight:500;line-height:1}
+.addb.done{background:#34c759;border-color:#34c759;color:#fff;font-size:16px;font-weight:700}
+.empty{text-align:center;padding:30px 20px;border:1.4px dashed var(--line);border-radius:20px;color:var(--mut);font-size:13.5px;line-height:1.55}
+.empty b{display:block;color:var(--txt);font-size:15px;margin-bottom:4px}
+.spin{width:22px;height:22px;margin:0 auto 10px;border-radius:50%;border:2.6px solid var(--track2);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vhint{text-align:center;font-size:11.5px;color:var(--mut);line-height:1.6;margin:18px 10px 0}
+.vhint a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+@media (prefers-reduced-motion:reduce){.city{animation:none}.locbtn,.city{transition:none}}
 .row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}.row:last-child{border:0}
 .tg{display:flex;background:var(--seg);border-radius:10px;padding:2px}.tg button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:8px;font:600 13px Inter;cursor:pointer}.tg button.on{background:var(--acc);color:var(--onacc)}
 .sw{width:48px;height:28px;border-radius:14px;background:var(--track2);position:relative;cursor:pointer;transition:.2s}.sw::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}.sw.on{background:#34c759}.sw.on::after{left:23px}
@@ -185,13 +257,26 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 
 <!-- VILLES -->
 <section class="view" id="v-cities">
-  <h1 style="font-size:28px;font-weight:700;margin-bottom:14px">Villes</h1>
-  <button class="icbtn" style="width:100%;margin-bottom:12px;height:44px;font:600 14px Inter;display:flex;align-items:center;justify-content:center;gap:8px" onclick="locate()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>Utiliser ma ville la plus proche</button>
-  <div class="arrd" id="arr1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></div>
-  <div id="geoCard" style="margin-bottom:12px"></div>
-  <div class="swrap"><input class="search" id="search" placeholder="🔍 Rechercher une ville…" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="search"><button type="button" class="sx" id="searchX" aria-label="Effacer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="arrd" id="arr2"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></div>
+  <div class="vhead">
+    <div class="veye">Météo Pro · Lieux</div>
+    <h1>Villes</h1>
+    <p id="vCitySub">Touchez une ville pour afficher ses prévisions.</p>
+  </div>
+  <button class="locbtn" onclick="locate()">
+    <span class="lic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></span>
+    <span><b>Ma ville la plus proche</b><small>Utiliser la position GPS de cet appareil</small></span>
+    <span class="chev"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+  </button>
+  <div class="sect" id="geoHead" style="display:none"><b>Position actuelle</b><span>ville la plus proche du GPS</span></div>
+  <div id="geoCard"></div>
+  <div class="swrap">
+    <svg class="sic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+    <input class="search" id="search" type="search" placeholder="Rechercher une ville…" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="search" aria-label="Rechercher une ville">
+    <button type="button" class="sx" id="searchX" aria-label="Effacer la recherche"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="sect" id="listHead"><b>Mes villes</b><span id="listCount"></span></div>
   <div id="cityList"></div>
+  <p class="vhint">Appui long sur une ville pour la réorganiser.<br>Les prévisions d'une ville ne sont demandées que lorsqu'on l'ouvre.</p>
 </section>
 
 <!-- RÉGLAGES -->
@@ -208,7 +293,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
     <div class="row">Fond animé selon la météo<div class="sw on" data-s="dyn"></div></div>
     <div class="row">Animation météo réaliste<div class="sw on" data-s="anim"></div></div>
   </div>
-  <div class="card"><div class="ct">ℹ️ À propos</div><div class="sub">Météo Pro v3.0 · Prévisions : MET Norway (api.met.no, Locationforecast 2.0 et Sunrise 3.0), sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons CC BY 4.0</a> / NLOD. Les réponses sont conservées localement et ne sont renouvelées qu'après leur date d'expiration (en-tête Expires). Heures affichées dans le fuseau de chaque ville. L'indice UV est estimé (ciel clair corrigé de la nébulosité). La recherche de villes utilise la liste GeoNames (CC BY 4.0). Chaque lieu est ramené au centre de sa case Plus Code (~14 m) pour que tous les utilisateurs partagent la même requête. La qualité de l'air n'est pas fournie par MET Norway hors de Norvège.</div></div>
+  <div class="card"><div class="ct">ℹ️ À propos</div><div class="sub">Météo Pro v3.1 · Prévisions : MET Norway (api.met.no, Locationforecast 2.0 et Sunrise 3.0), sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons CC BY 4.0</a> / NLOD. Les réponses sont conservées localement et ne sont renouvelées qu'après leur date d'expiration (en-tête Expires). Heures affichées dans le fuseau de chaque ville. L'indice UV est estimé (ciel clair corrigé de la nébulosité). La recherche de villes utilise la liste GeoNames (CC BY 4.0). Chaque lieu est ramené au centre de sa case Plus Code (~14 m) pour que tous les utilisateurs partagent la même requête. La qualité de l'air n'est pas fournie par MET Norway hors de Norvège.</div></div>
 </section>
 </div>
 
@@ -1428,18 +1513,45 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 let SR=[],SRs="idle",srT;
 function drawCities(){
  const q=($("search").value||"").trim().toLowerCase();
- let G="";let h=CITIES.map((c,i)=>({c,i})).filter(o=>o.c.n.toLowerCase().includes(q)||o.c.c.toLowerCase().includes(q)||(o.c.rg||"").toLowerCase().includes(q)||(o.c.geo&&"ma position".includes(q))).map(({c,i})=>{
-  const k=QK[i]?quick(QK[i]):null;
-  const s=`<div class="city ${i==S.city?"cur":""}" data-i="${i}"${c.geo?' data-geo="1"':""} onclick="pickCity(${i})"><div><h3${c.geo?' style="display:flex;align-items:center;gap:8px"':""}>${c.geo?'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#c9ced8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 21h18M5 21V8l5-3v16M10 21V3l9 4v14M14 9h2M14 13h2M14 17h2"/></svg>':""}${esc(c.n)}</h3>${`<small>${esc([c.rg,c.c].filter(Boolean).join(", "))}${k?" · "+(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0]):""}</small><br><small>${k?"Max "+T(k.hi)+"° Min "+T(k.lo)+"°":"Touchez pour afficher"}</small>`}</div><div style="display:flex;align-items:center;gap:6px"><div class="r"><div class="i" style="font-size:22px;line-height:1;margin-bottom:2px">${k?ico(k.c,k.n):""}</div><b>${k?T(k.t)+"°":"…"}</b></div><button class="x" title="Supprimer" onclick="event.stopPropagation();delCity(${i})">✕</button></div></div>`;if(c.geo){G+=s;return""}return s}).join("");
- if(!h&&!G&&q.length<2)h='<div class="note">Aucune ville enregistrée</div>';
+ /* échelle commune des plages min/max : les barres se comparent d'une ville à l'autre (données déjà en mémoire, aucune requête) */
+ let glo=1e9,ghi=-1e9;const KQ={};
+ CITIES.forEach((c,i)=>{if(QK[i]){try{const k=quick(QK[i]);KQ[i]=k;glo=Math.min(glo,k.lo);ghi=Math.max(ghi,k.hi)}catch(e){}}});
+ if(ghi-glo<4){const m=(glo+ghi)/2;glo=m-2;ghi=m+2}
+ const grip='<span class="grip" aria-hidden="true"><svg viewBox="0 0 14 20"><circle cx="4" cy="4" r="1.7"/><circle cx="10" cy="4" r="1.7"/><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="4" cy="16" r="1.7"/><circle cx="10" cy="16" r="1.7"/></svg></span>';
+ let G="",shown=0;
+ let h=CITIES.map((c,i)=>({c,i})).filter(o=>o.c.n.toLowerCase().includes(q)||o.c.c.toLowerCase().includes(q)||(o.c.rg||"").toLowerCase().includes(q)||(o.c.geo&&"ma position".includes(q))).map(({c,i},pos)=>{
+  const k=KQ[i]||null,e0=k&&k.L[0];
+  let lt="";try{const p=parts(Date.now(),c.tz);lt=fmtHM(p.H,p.mi)}catch(e){}
+  const meta=[c.rg,c.c].filter(Boolean).join(", ")+(lt?" · "+lt+" heure locale":"");
+  const cond=k?(k.n&&k.c=="clear"?"Ciel dégagé":COND[k.c][0]):"Prévisions non chargées";
+  const pp=e0?(e0.pp1??e0.pp6??null):null;
+  const pc=v=>Math.max(0,Math.min(100,(v-glo)/(ghi-glo)*100));
+  const foot=k?`<div class="cfoot"><span class="lo">${T(k.lo)}°</span><span class="rng2"><i style="left:${pc(k.lo)}%;width:${Math.max(3,pc(k.hi)-pc(k.lo))}%"></i><em style="left:${pc(k.t)}%"></em></span><span>${T(k.hi)}°</span>${pp!=null?`<span class="chip">${ci("rain")}${Math.round(pp)}%</span>`:""}${e0&&isFinite(e0.w)?`<span class="chip">${ci("wind")}${W(Math.round(e0.w))}</span>`:""}${!c.geo&&!q?grip:""}</div>`
+   :`<div class="cfoot"><span>Touchez pour charger les prévisions</span>${!c.geo&&!q?grip:""}</div>`;
+  const s=`<div class="city ${i==S.city?"cur":""}" data-i="${i}" data-cond="${k?k.c+(k.n?"-n":""):"none"}" style="--d:${Math.min(pos,8)*45}ms"${c.geo?' data-geo="1"':""} role="button" aria-label="Afficher ${esc(c.n)}" onclick="pickCity(${i})">
+   <button class="x" title="Supprimer" aria-label="Supprimer ${esc(c.n)}" onclick="event.stopPropagation();delCity(${i})">✕</button>
+   <div class="crow"><div style="min-width:0">
+     <div class="cname">${esc(c.n)}${c.geo?'<span class="pill">Position GPS</span>':""}${i==S.city?'<span class="pill on">Affichée</span>':""}</div>
+     <div class="cmeta">${esc(meta)}</div>
+     <div class="ccond">${cond}</div>
+   </div><div class="ctemp">${k?ico(k.c,k.n):""}<b>${k?T(k.t)+"°":"—°"}</b></div></div>${foot}</div>`;
+  if(c.geo){G+=s;return""}shown++;return s}).join("");
+ if(!h&&!G&&q.length<2)h='<div class="empty"><b>Aucune ville enregistrée</b>Recherchez une ville ci-dessus pour l\'ajouter à votre liste.</div>';
  if(q.length>=2){
-  h+='<div class="ct" style="margin:18px 4px 10px">'+ci("globe")+' Ajouter une ville</div>';
-  if(SRs=="loading")h+='<div class="note">Recherche…</div>';
-  else if(SRs=="err")h+='<div class="note">Recherche impossible, vérifiez votre connexion.</div>';
-  else if(!SR.length)h+='<div class="note">'+(VL?'Aucun résultat':'Liste des villes introuvable (fichier villes.json manquant ou connexion coupée).')+'</div>';
-  else h+=SR.map((r,k)=>{const dup=CITIES.some(c=>Math.abs(c.lat-r.latitude)<.02&&Math.abs(c.lon-r.longitude)<.02);return`<div class="city" onclick="addCity(${k})"><div><h3>${esc(r.name)}</h3><small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}${r.dist!=null?" · "+(r.dist<10?r.dist.toFixed(1):Math.round(r.dist).toLocaleString("fr-FR"))+" km":""}${dup?" · déjà ajoutée":""}</small></div><div class="r"><b style="font-size:28px">${dup?"✓":"＋"}</b></div></div>`}).join("")+'<div class="note" style="font-size:11px">Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</div>';
+  h+='<div class="sect"><b>Ajouter une ville</b><span>'+(SRs=="ok"&&SR.length?SR.length+" résultat"+(SR.length>1?"s":""):"")+'</span></div>';
+  if(SRs=="loading")h+='<div class="empty"><div class="spin"></div>Recherche dans la liste des villes…</div>';
+  else if(SRs=="err")h+='<div class="empty"><b>Recherche impossible</b>Vérifiez votre connexion, puis réessayez.</div>';
+  else if(!SR.length)h+='<div class="empty"><b>Aucun résultat</b>'+(VL?'Essayez un autre nom ou une autre orthographe.':'Liste des villes introuvable (fichier villes.json manquant ou connexion coupée).')+'</div>';
+  else h+='<div class="sres">'+SR.map((r,k)=>{const dup=CITIES.some(c=>Math.abs(c.lat-r.latitude)<.02&&Math.abs(c.lon-r.longitude)<.02);
+   return`<div class="srow" role="button" aria-label="Ajouter ${esc(r.name)}" onclick="addCity(${k})"><div style="min-width:0"><h3>${esc(r.name)}</h3><small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}${dup?" · déjà dans vos villes":""}</small></div>${r.dist!=null?`<span class="dist">${r.dist<10?r.dist.toFixed(1).replace(".",","):Math.round(r.dist).toLocaleString("fr-FR")} km</span>`:""}<span class="addb ${dup?"done":""}">${dup?"✓":"+"}</span></div>`}).join("")+'</div><p class="vhint">Villes : <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</p>';
  }
- $("geoCard").innerHTML=G;$("arr1").style.display=G?"flex":"none";$("arr2").style.display=h&&!/class="note"/.test(h.slice(0,40))?"flex":"none";$("cityList").innerHTML=h;
+ $("geoCard").innerHTML=G;
+ $("geoHead").style.display=G?"flex":"none";
+ $("listHead").style.display=(shown||q.length<2)?"flex":"none";
+ $("listCount").textContent=q.length>=2?(shown?shown+" dans vos villes":""):(shown+" ville"+(shown>1?"s":"")+" · appui long pour réorganiser");
+ const cur=CITIES[S.city];
+ $("vCitySub").textContent=CITIES.length+" lieu"+(CITIES.length>1?"x":"")+" enregistré"+(CITIES.length>1?"s":"")+(cur?" · affichée : "+cur.n:"");
+ $("cityList").innerHTML=h;
 }
 $("searchX").onclick=()=>{const i=$("search");i.value="";i.dispatchEvent(new Event("input"));i.focus()};
 $("search").addEventListener("focus",()=>document.body.classList.add("kb"));
